@@ -9,7 +9,7 @@
     "build": "vite build && tsc -p tsconfig.worker.json",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
-    "test": "node --experimental-strip-types --test test/phase1.test.mjs test/phase2.test.mjs test/phase3.test.mjs test/phase4.test.mjs",
+    "test": "node --experimental-strip-types --test test/phase1.test.mjs test/phase2.test.mjs test/phase3.test.mjs test/phase4.test.mjs test/phase5.test.mjs",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:seed:local": "wrangler d1 execute DB --local --file=./migrations/0002_seed.sql",

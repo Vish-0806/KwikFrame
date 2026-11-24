@@ -80,7 +80,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
         'Rs 500 credited via UPI. UTR 112233445566.',
       ].join('\r\n');
 
-      const result = await processInboundEmail({ raw: rawEmail }, env);
+      const result = await processInboundEmail({ raw: rawEmail }, env, { skipMatching: true });
 
       assert.equal(result.ok, false);
       assert.equal(result.decision, 'REJECTED_UNKNOWN_RECIPIENT');
@@ -117,7 +117,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
         'Dear Customer, Rs 150.00 credited via UPI. Ref no: 432109876543.',
       ].join('\r\n');
 
-      const result = await processInboundEmail({ raw: rawEmail }, env);
+      const result = await processInboundEmail({ raw: rawEmail }, env, { skipMatching: true });
 
       assert.equal(result.ok, true);
       assert.equal(result.decision, 'TRUSTED_PENDING_MATCHING');
@@ -151,7 +151,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
         'Dear Rohan, Rs 150.00 has been credited to your account via UPI. UTR: 999888777666.',
       ].join('\r\n');
 
-      const result = await processInboundEmail({ raw: rawEmail }, env);
+      const result = await processInboundEmail({ raw: rawEmail }, env, { skipMatching: true });
 
       assert.equal(result.ok, false);
       assert.equal(result.decision, 'REJECTED_UNTRUSTED');
@@ -196,7 +196,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
         'Dear Customer, Rs 150.00 credited via UPI. UTR 554433221100.',
       ].join('\r\n');
 
-      const result = await processInboundEmail({ raw: rawEmail }, env);
+      const result = await processInboundEmail({ raw: rawEmail }, env, { skipMatching: true });
 
       assert.equal(result.ok, false);
       assert.equal(result.decision, 'REJECTED_UNTRUSTED');
@@ -222,7 +222,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
         'Dear Customer, Rs 150.00 credited via UPI. UTR 667788990011.',
       ].join('\r\n');
 
-      const result = await processInboundEmail({ raw: rawEmail }, env);
+      const result = await processInboundEmail({ raw: rawEmail }, env, { skipMatching: true });
 
       assert.equal(result.ok, false);
       assert.equal(result.decision, 'REJECTED_UNTRUSTED');
@@ -244,7 +244,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
         'Dear Customer, Rs 300.00 credited to account **1234 on 24-NOV-24 by UPI/P2A/889900112233/ROH. UPI Ref no 889900112233.',
       ].join('\r\n');
 
-      const result = await processInboundEmail({ raw: rawEmail }, env);
+      const result = await processInboundEmail({ raw: rawEmail }, env, { skipMatching: true });
 
       assert.equal(result.ok, true);
       assert.equal(result.decision, 'TRUSTED_PENDING_MATCHING');
@@ -275,7 +275,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
         'Dear Customer, Your A/c XXXX has been credited with INR 400.00 on 24-Nov-24 via UPI. Ref no: 778899001122.',
       ].join('\r\n');
 
-      const result = await processInboundEmail({ raw: rawEmail }, env);
+      const result = await processInboundEmail({ raw: rawEmail }, env, { skipMatching: true });
 
       assert.equal(result.ok, true);
       assert.equal(result.decision, 'TRUSTED_PENDING_MATCHING');
@@ -299,6 +299,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
 
       const result = await processInboundEmail({ raw: rawEmail }, env, {
         testBypassAuth: true,
+        skipMatching: true,
         testAuthDetails: { suite: 'unit-test-runner' },
       });
 
@@ -400,6 +401,7 @@ describe('KwikFrame Phase 4 Verification Test Suite: Email Routing, MIME & Authe
       const env = { DB: createD1Mock(db) };
 
       const payload = {
+        skipMatching: true,
         rawEmail: [
           'From: HDFC Bank <alerts@hdfcbank.com>',
           'To: p1-rohan@pay.kwikframe.example',

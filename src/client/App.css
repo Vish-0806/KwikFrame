@@ -673,6 +673,35 @@
   color: #FCA5A5;
 }
 
+.payment-status-pill.late_payment_flagged {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid #F59E0B;
+  color: #FCD34D;
+}
+
+.btn-simulate-order-payment {
+  margin-top: 0.75rem;
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #34D399;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-simulate-order-payment:hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #10B981;
+}
+
 .copy-field-row {
   display: flex;
   justify-content: space-between;

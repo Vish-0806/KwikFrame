@@ -1530,6 +1530,33 @@ export default function App() {
                       Cloudflare Email Routing validates SPF/DKIM and matches your reference code (<code>{activePayment.upi.shortRef}</code>).
                       This page auto-refreshes every 2.5 seconds.
                     </p>
+                    <button
+                      className="btn-simulate-order-payment"
+                      onClick={async () => {
+                        const u = Date.now().toString().slice(-10);
+                        const amtStr = (activePayment.request.expected_amount_paise / 100).toFixed(2);
+                        const photog = photographers.find((p) => p.id === activePayment.request.photographer_id);
+                        const forwardEmail = photog?.forward_email || 'p1-rohan@pay.kwikframe.example';
+                        const rawEmail = [
+                          'From: HDFC Bank <alerts@hdfcbank.com>',
+                          `To: ${forwardEmail}`,
+                          `Subject: Bank Alert: UPI Credit of Rs ${amtStr}`,
+                          'Authentication-Results: mx.cloudflare.net; spf=pass; dkim=pass; dmarc=pass',
+                          '',
+                          `Dear Customer, Rs ${amtStr} credited via UPI. Ref No: KF${u}. Remarks: ${activePayment.upi.shortRef}.`,
+                        ].join('\r\n');
+
+                        await fetch('/api/email/simulate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ rawEmail }),
+                        });
+                        fetchPaymentRequest(activePayment.request.id, true);
+                        fetchHealth();
+                      }}
+                    >
+                      ⚡ Instant Simulate Bank Payment for this Order (Test)
+                    </button>
                   </div>
                 )}
 
@@ -1548,6 +1575,17 @@ export default function App() {
                     >
                       ↻ Generate Fresh 5-Min Payment Request
                     </button>
+                  </div>
+                )}
+
+                {activePayment.request.status === 'LATE_PAYMENT_FLAGGED' && (
+                  <div className="expired-banner" style={{ borderColor: 'rgba(245, 158, 11, 0.4)', background: 'rgba(245, 158, 11, 0.1)' }}>
+                    <h4 style={{ color: '#FBBF24', fontSize: '0.95rem', fontWeight: 800, marginBottom: '0.4rem' }}>
+                      ⚠ Late Payment Flagged (&gt; 5 Minutes)
+                    </h4>
+                    <p style={{ color: '#FEF3C7', fontSize: '0.8rem', lineHeight: 1.5, marginBottom: '0.75rem' }}>
+                      A bank notification arrived after the 5-minute checkout window elapsed. Under Celebrare&apos;s strict anti-reconciliation policy, photos remain locked and the transaction was recorded with outcome <code>LATE_NO_UNLOCK</code>.
+                    </p>
                   </div>
                 )}
 

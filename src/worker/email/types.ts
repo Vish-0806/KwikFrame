@@ -1,4 +1,4 @@
-import type { EpochMs, Paise, Photographer } from '../../shared/types.ts';
+import type { EpochMs, Paise, Photographer, PaymentRequest } from '../../shared/types.ts';
 
 export interface InboundEmailInput {
   raw: string | ArrayBuffer | Uint8Array | ReadableStream;
@@ -10,6 +10,7 @@ export interface InboundEmailInput {
 export interface ProcessEmailOptions {
   testBypassAuth?: boolean;
   testAuthDetails?: Record<string, unknown>;
+  skipMatching?: boolean;
 }
 
 export interface ParsedEmailData {
@@ -43,6 +44,8 @@ export interface ProcessEmailResult {
   photographerId: string | null;
   parsedTxnId: string | null;
   parsedAmountPaise: Paise | null;
+  matchedRequestId?: string | null;
+  matchedRequest?: PaymentRequest;
   photographer?: Photographer;
   timestamp: EpochMs;
 }

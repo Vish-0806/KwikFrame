@@ -59,6 +59,7 @@ export async function handleSimulateEmail(request: Request, env: Env): Promise<R
     let envelopeTo: string | undefined;
     let envelopeFrom: string | undefined;
     let testBypassAuth = false;
+    let skipMatching = false;
 
     if (contentType.includes('application/json')) {
       const body = (await request.json()) as {
@@ -67,12 +68,14 @@ export async function handleSimulateEmail(request: Request, env: Env): Promise<R
         envelopeTo?: string;
         envelopeFrom?: string;
         testBypassAuth?: boolean;
+        skipMatching?: boolean;
       };
 
       rawEmail = body.rawEmail || body.raw || '';
       envelopeTo = body.envelopeTo;
       envelopeFrom = body.envelopeFrom;
       testBypassAuth = !!body.testBypassAuth;
+      skipMatching = !!body.skipMatching;
     } else {
       rawEmail = await request.text();
     }
@@ -88,7 +91,7 @@ export async function handleSimulateEmail(request: Request, env: Env): Promise<R
         envelopeFrom,
       },
       env,
-      { testBypassAuth }
+      { testBypassAuth, skipMatching }
     );
 
     return jsonResponse(result, result.ok ? 200 : 200);

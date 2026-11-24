@@ -207,9 +207,10 @@ KwikFrame/
 │       ├── index.ts               # API router & email() entrypoint
 │       ├── types.ts               # Env bindings (DB, ASSETS)
 │       ├── utils.ts               # JSON & error response helpers
-│       ├── email/                 # Phase 4: Inbound Email Verification Engine
+│       ├── email/                 # Inbound Email & Payment Matching Engine
 │       │   ├── authenticator.ts   # SPF/DKIM/DMARC & sender allowlist verification
-│       │   ├── parser.ts          # postal-mime MIME stream parsing & UTR regex
+│       │   ├── extractor.ts       # Bank UTR & integer paise amount extraction
+│       │   ├── matcher.ts         # Idempotency, 5-minute rule & payment matching engine
 │       │   ├── pipeline.ts        # processInboundEmail core processing pipeline
 │       │   └── types.ts           # Email pipeline DTOs & verification interfaces
 │       └── routes/
@@ -222,7 +223,8 @@ KwikFrame/
 │   ├── phase1.test.mjs            # 14 schema and basic worker tests
 │   ├── phase2.test.mjs            # 14 photographer, event & cart quote tests
 │   ├── phase3.test.mjs            # 11 payment request, UPI URI, polling & expiry tests
-│   └── phase4.test.mjs            # 14 email routing, MIME, SPF/DKIM & allowlist tests
+│   ├── phase4.test.mjs            # 14 email routing, MIME, SPF/DKIM & allowlist tests
+│   └── phase5.test.mjs            # 9 idempotent matching, 5-min TTL & unlock tests
 ├── tsconfig.json
 ├── tsconfig.worker.json
 ├── vite.config.ts
@@ -237,7 +239,7 @@ KwikFrame/
 # Typecheck across client and worker
 npm run typecheck
 
-# Run full automated test suite (53 tests across Phases 1, 2, 3, and 4)
+# Run full automated test suite (62 tests across Phases 1, 2, 3, 4, and 5)
 npm test
 
 # Production build (Vite bundle + Worker compilation)
