@@ -8,6 +8,8 @@ import {
   handleGetPaymentRequest,
   handleExpirePaymentRequestNow,
 } from './routes/payments.ts';
+import { handleGetEmailAuditLogs, handleSimulateEmail } from './routes/auditLogs.ts';
+import { processInboundEmail } from './email/pipeline.ts';
 import { JSON_HEADERS } from './utils.ts';
 
 /**
@@ -19,9 +21,14 @@ import { JSON_HEADERS } from './utils.ts';
  * 3. GET /api/events & POST /api/events - Event management with photographer join
  * 4. GET /api/events/:eventId - Event details with ordered photos
  * 5. POST /api/cart/quote - Authoritative D1 cart price calculation & validation
- * 6. Structured JSON error responses for unknown /api/* routes
- * 7. Fallback to static assets via env.ASSETS for SPA client routing
- * 8. email() entrypoint for Cloudflare Email Routing in Phase 3
+ * 6. POST /api/payment-requests - Creates 5-minute time-bounded UPI payment requests
+ * 7. GET /api/payment-requests/:requestId - Live status polling, countdown & unlocked photo URLs
+ * 8. POST /api/payment-requests/:requestId/expire-now - Immediate expiry simulation helper
+ * 9. GET /api/email-audit-logs - Query recent email authenticity & rejection audit records
+ * 10. POST /api/email/simulate - Dev & test simulation endpoint for inbound bank alert emails
+ * 11. Structured JSON error responses for unknown /api/* routes
+ * 12. Fallback to static assets via env.ASSETS for SPA client routing
+ * 13. email() entrypoint for native Cloudflare Email Routing
  */
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
@@ -51,11 +58,23 @@ export default {
     });
   },
 
-  async email(message: ForwardableEmailMessage, _env: Env, _ctx: ExecutionContext): Promise<void> {
+  async email(message: ForwardableEmailMessage, env: Env, _ctx: ExecutionContext): Promise<void> {
     console.log(
       `[KwikFrame Email Receiver] Received inbound email from ${message.from} to ${message.to}`
     );
-    // Email parsing, bank alert validation, and UTR/txn matching will be activated in Phase 3.
+    try {
+      await processInboundEmail(
+        {
+          raw: message.raw,
+          envelopeTo: message.to,
+          envelopeFrom: message.from,
+          headers: message.headers,
+        },
+        env
+      );
+    } catch (err: unknown) {
+      console.error('[KwikFrame Email Receiver] Inbound email processing error:', err);
+    }
   },
 };
 
@@ -196,6 +215,16 @@ async function handleApiRequest(url: URL, request: Request, env: Env): Promise<R
         { status: 500, headers: JSON_HEADERS }
       );
     }
+  }
+
+  // 12. Email Audit Logs: GET /api/email-audit-logs
+  if (pathname === '/api/email-audit-logs' && method === 'GET') {
+    return handleGetEmailAuditLogs(url, env);
+  }
+
+  // 13. Simulate Inbound Email (Dev/Test): POST /api/email/simulate
+  if (pathname === '/api/email/simulate' && method === 'POST') {
+    return handleSimulateEmail(request, env);
   }
 
   // Unknown /api/* route handler

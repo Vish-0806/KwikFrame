@@ -8,6 +8,8 @@ import type {
   CartQuoteResponse,
   CreatePaymentResponse,
   PaymentRequestDetailResponse,
+  EmailAuditLog,
+  EmailAuditLogsResponse,
 } from '../shared/types';
 import {
   formatPaiseToInr,
@@ -27,6 +29,13 @@ export default function App() {
   const [healthError, setHealthError] = useState<string | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [showJsonModal, setShowJsonModal] = useState(false);
+
+  // Phase 4: Email Audit Logs & Simulation State
+  const [auditLogs, setAuditLogs] = useState<EmailAuditLog[]>([]);
+  const [auditLogsLoading, setAuditLogsLoading] = useState(false);
+  const [auditLogFilter, setAuditLogFilter] = useState('');
+  const [simulatingEmail, setSimulatingEmail] = useState(false);
+  const [simulationResult, setSimulationResult] = useState<any>(null);
 
   // Events & Gallery state
   const [events, setEvents] = useState<EnrichedEvent[]>([]);
@@ -162,6 +171,77 @@ export default function App() {
       console.error(err);
     } finally {
       setStudioLoading(false);
+    }
+  };
+
+  // Phase 4: Fetch Email Audit Logs
+  const fetchAuditLogs = async (photographerId?: string) => {
+    setAuditLogsLoading(true);
+    try {
+      const url = photographerId
+        ? `/api/email-audit-logs?photographerId=${encodeURIComponent(photographerId)}`
+        : '/api/email-audit-logs';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      const data: EmailAuditLogsResponse = await res.json();
+      setAuditLogs(data.logs ?? []);
+    } catch (err: unknown) {
+      console.error('Failed to fetch audit logs:', err);
+    } finally {
+      setAuditLogsLoading(false);
+    }
+  };
+
+  // Phase 4: Simulate Inbound Bank Alert Email
+  const simulateEmailPreset = async (preset: 'valid' | 'spoofed' | 'unknown') => {
+    setSimulatingEmail(true);
+    setSimulationResult(null);
+    try {
+      let rawEmail = '';
+      if (preset === 'valid') {
+        const u = Date.now().toString().slice(-12);
+        rawEmail = [
+          'From: HDFC Bank <alerts@hdfcbank.com>',
+          'To: p1-rohan@pay.kwikframe.example',
+          'Subject: HDFC Bank Alert: UPI Credit',
+          'Authentication-Results: mx.cloudflare.net; spf=pass; dkim=pass; dmarc=pass',
+          '',
+          `Dear Customer, Rs 150.00 credited to a/c **1234 on 24-NOV-24 via UPI. Ref No: ${u}.`,
+        ].join('\r\n');
+      } else if (preset === 'spoofed') {
+        const u = Date.now().toString().slice(-9);
+        rawEmail = [
+          'From: Malicious Attacker <attacker@evil-spoof.com>',
+          'To: p1-rohan@pay.kwikframe.example',
+          'Subject: Fake Credit Notification: Rs 150',
+          'Authentication-Results: mx.cloudflare.net; spf=pass',
+          '',
+          `Dear Rohan, Rs 150.00 credited. UTR: 999${u}.`,
+        ].join('\r\n');
+      } else {
+        rawEmail = [
+          'From: ICICI Bank <alerts@icicibank.com>',
+          'To: unknown-photographer@kwikframe.example',
+          'Subject: UPI Credit Notification',
+          'Authentication-Results: mx.cloudflare.net; spf=pass; dkim=pass',
+          '',
+          'Rs 200 credited via UPI. UTR 112233445566.',
+        ].join('\r\n');
+      }
+
+      const res = await fetch('/api/email/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rawEmail }),
+      });
+      const data = await res.json();
+      setSimulationResult(data);
+      fetchAuditLogs(auditLogFilter || undefined);
+      fetchHealth();
+    } catch (err: unknown) {
+      console.error('Failed to simulate email:', err);
+    } finally {
+      setSimulatingEmail(false);
     }
   };
 
@@ -541,6 +621,7 @@ export default function App() {
             onClick={() => {
               setActiveTab('health');
               fetchHealth();
+              fetchAuditLogs();
             }}
           >
             <span>📊</span> D1 Health & Schema
@@ -1170,6 +1251,148 @@ export default function App() {
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* Phase 4: Cloudflare Inbound Email Routing & Anti-Spoofing Audit Logs */}
+          <div className="audit-logs-section">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <h3 className="section-title" style={{ marginBottom: '0.25rem' }}>
+                  <span>📬</span> Inbound Email Routing & Anti-Spoofing Audit Logs
+                </h3>
+                <p style={{ color: '#94A3B8', fontSize: '0.85rem' }}>
+                  Cloudflare Email Routing verification: SPF/DKIM/DMARC authenticity + photographer allowlist matching.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                <select
+                  className="filter-select"
+                  value={auditLogFilter}
+                  onChange={(e) => {
+                    setAuditLogFilter(e.target.value);
+                    fetchAuditLogs(e.target.value || undefined);
+                  }}
+                  style={{ background: '#0B0F19', color: '#F8FAFC', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', padding: '0.45rem 0.75rem', fontSize: '0.82rem' }}
+                >
+                  <option value="">All Photographers</option>
+                  {photographers.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name} ({p.studio_name})</option>
+                  ))}
+                </select>
+
+                <button
+                  className="btn-secondary"
+                  onClick={() => fetchAuditLogs(auditLogFilter || undefined)}
+                  disabled={auditLogsLoading}
+                  style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
+                >
+                  {auditLogsLoading ? 'Refreshing...' : '↻ Refresh Logs'}
+                </button>
+              </div>
+            </div>
+
+            {/* Test Simulation Controls */}
+            <div className="audit-simulation-bar">
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#38BDF8', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <span>🧪</span> Interactive Bank Alert Simulator:
+              </span>
+              <button
+                className="btn-sim btn-sim-valid"
+                onClick={() => simulateEmailPreset('valid')}
+                disabled={simulatingEmail}
+              >
+                {simulatingEmail ? 'Processing...' : '✓ Simulate Valid HDFC Bank Alert (₹150 to Rohan)'}
+              </button>
+              <button
+                className="btn-sim btn-sim-spoofed"
+                onClick={() => simulateEmailPreset('spoofed')}
+                disabled={simulatingEmail}
+              >
+                {simulatingEmail ? 'Processing...' : '✕ Simulate Spoofed Alert (attacker@evil-spoof.com)'}
+              </button>
+              <button
+                className="btn-sim btn-sim-unknown"
+                onClick={() => simulateEmailPreset('unknown')}
+                disabled={simulatingEmail}
+              >
+                {simulatingEmail ? 'Processing...' : '⚠ Simulate Unknown Recipient'}
+              </button>
+            </div>
+
+            {simulationResult && (
+              <div style={{ marginBottom: '1.25rem', padding: '0.75rem 1rem', borderRadius: '10px', background: simulationResult.ok ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)', border: `1px solid ${simulationResult.ok ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`, fontSize: '0.82rem' }}>
+                <strong>Simulation Decision:</strong> <code style={{ color: simulationResult.ok ? '#34D399' : '#F87171' }}>{simulationResult.decision}</code> • {simulationResult.decisionReason}
+                {simulationResult.parsedTxnId && (
+                  <span style={{ marginLeft: '0.75rem', color: '#94A3B8' }}>
+                    (Parsed UTR: {simulationResult.parsedTxnId} • Amount: {formatPaiseToInr(simulationResult.parsedAmountPaise || 0)})
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Audit Logs Table */}
+            <div className="audit-logs-table-wrap">
+              {auditLogs.length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8', fontSize: '0.88rem' }}>
+                  No email audit logs recorded yet. Use the simulation buttons above to test inbound bank email verification!
+                </div>
+              ) : (
+                <table className="audit-logs-table">
+                  <thead>
+                    <tr>
+                      <th>Received (IST)</th>
+                      <th>Recipient Forward Email</th>
+                      <th>Sender Address</th>
+                      <th>Auth Gate</th>
+                      <th>Decision</th>
+                      <th>Parsed Txn / UTR</th>
+                      <th>Reason / Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {auditLogs.map((log) => {
+                      const isTrusted = log.decision === 'TRUSTED_PENDING_MATCHING';
+                      const isUntrusted = log.decision === 'REJECTED_UNTRUSTED';
+                      const badgeClass = isTrusted ? 'trusted' : isUntrusted ? 'untrusted' : 'unknown';
+
+                      return (
+                        <tr key={log.id}>
+                          <td style={{ whiteSpace: 'nowrap', fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: '#94A3B8' }}>
+                            {formatEpochMs(log.received_at)}
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)' }}>{log.recipient_address}</td>
+                          <td style={{ fontFamily: 'var(--font-mono)' }}>{log.sender_address}</td>
+                          <td>
+                            <span style={{ color: log.auth_check_passed ? '#34D399' : '#F87171', fontWeight: 700 }}>
+                              {log.auth_check_passed ? '✓ PASS' : '✕ FAIL'}
+                            </span>
+                          </td>
+                          <td>
+                            <span className={`badge-decision ${badgeClass}`}>
+                              {log.decision}
+                            </span>
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>
+                            {log.parsed_txn_id ? (
+                              <span>
+                                {log.parsed_txn_id}
+                                {log.parsed_amount_paise ? ` (${formatPaiseToInr(log.parsed_amount_paise)})` : ''}
+                              </span>
+                            ) : (
+                              <span style={{ color: '#64748B' }}>—</span>
+                            )}
+                          </td>
+                          <td style={{ fontSize: '0.78rem', color: '#94A3B8', maxWidth: '320px' }}>
+                            {log.decision_reason}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         </section>

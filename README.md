@@ -127,7 +127,7 @@ erDiagram
 
 ---
 
-## 📡 API Endpoints (Phases 1–3)
+## 📡 API Endpoints (Phases 1–4)
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -141,6 +141,8 @@ erDiagram
 | `POST` | `/api/payment-requests` | Validates photo selection against D1, calculates authoritative paise total, sets strict 5-min window (`expires_at = created_at + 300_000`), generates `short_ref` (`KF-XXXXXX`), and encodes a compliant `upi://pay` URI. |
 | `GET` | `/api/payment-requests/:id` | Polls payment request state with remaining countdown milliseconds. Auto-expires pending requests in D1 when expired. Strictly protects `highres_url` until `SUCCESS`. |
 | `POST` | `/api/payment-requests/:id/expire-now` | Test/demo helper that expires an active pending request immediately for automated test suites and live UI validation. |
+| `GET` | `/api/email-audit-logs` | Queries recent inbound bank email authenticity decisions, filterable by `?photographerId=` and `?limit=`. Ordered by `received_at DESC`. |
+| `POST` | `/api/email/simulate` | Dev/test helper endpoint that accepts raw email MIME payloads to simulate inbound Cloudflare Email Routing events with instant audit feedback. |
 
 ---
 
@@ -170,8 +172,10 @@ The application is structured into cohesive user views:
    - Management cards for registered photographers showing UPI IDs, forwarding addresses, and trusted bank senders.
    - Interactive forms to onboard new photographers (with automated email address generation) and launch new events.
 
-4. **📊 D1 Health & Schema**:
-   - Live query latency monitor and table counts across the Cloudflare D1 ledger.
+4. **📊 D1 Health & Email Security Ledger (Phase 4)**:
+   - Live query latency monitor and table counts across all 6 Cloudflare D1 tables.
+   - **Inbound Email Routing & Anti-Spoofing Audit Table**: Live view of all incoming email verification decisions, SPF/DKIM auth status, extracted UTRs, and rejection reasons.
+   - **Interactive Bank Alert Simulator**: Pre-built presets to test valid HDFC/ICICI bank credit emails, spoofed sender attacks (`attacker@evil-spoof.com`), and unknown recipient rejections with real-time feedback.
    - Raw JSON response viewer and architectural unit standards guide.
 
 ---
@@ -192,18 +196,24 @@ KwikFrame/
 │   └── generate_sample_photos.js  # Asset generation utility
 ├── src/
 │   ├── client/                    # React 18 Frontend
-│   │   ├── App.css                # Polished dark-mode UI with QR & modal styling
-│   │   ├── App.tsx                # Multi-tab gallery, studio, health & UPI checkout flow
+│   │   ├── App.css                # Dark-mode UI with QR, modal & audit log table styles
+│   │   ├── App.tsx                # Multi-tab gallery, studio, health & email simulator
 │   │   ├── index.css
 │   │   └── main.tsx
 │   ├── shared/                    # Shared Types & Unit Helpers
 │   │   ├── types.ts               # Core domain models, API DTOs & response contracts
 │   │   └── units.ts               # formatPaiseToInr, inrToPaise, formatEpochMs
 │   └── worker/                    # Cloudflare Worker Backend
-│       ├── index.ts               # API router & email entrypoint
+│       ├── index.ts               # API router & email() entrypoint
 │       ├── types.ts               # Env bindings (DB, ASSETS)
 │       ├── utils.ts               # JSON & error response helpers
+│       ├── email/                 # Phase 4: Inbound Email Verification Engine
+│       │   ├── authenticator.ts   # SPF/DKIM/DMARC & sender allowlist verification
+│       │   ├── parser.ts          # postal-mime MIME stream parsing & UTR regex
+│       │   ├── pipeline.ts        # processInboundEmail core processing pipeline
+│       │   └── types.ts           # Email pipeline DTOs & verification interfaces
 │       └── routes/
+│           ├── auditLogs.ts       # GET /api/email-audit-logs & POST /api/email/simulate
 │           ├── cart.ts            # POST /api/cart/quote authoritative calculation
 │           ├── events.ts          # GET/POST /api/events & GET /api/events/:id
 │           ├── payments.ts        # POST /api/payment-requests, GET /:id, POST /:id/expire-now
@@ -211,11 +221,12 @@ KwikFrame/
 ├── test/
 │   ├── phase1.test.mjs            # 14 schema and basic worker tests
 │   ├── phase2.test.mjs            # 14 photographer, event & cart quote tests
-│   └── phase3.test.mjs            # 11 payment request, UPI URI, polling & expiry tests
+│   ├── phase3.test.mjs            # 11 payment request, UPI URI, polling & expiry tests
+│   └── phase4.test.mjs            # 14 email routing, MIME, SPF/DKIM & allowlist tests
 ├── tsconfig.json
 ├── tsconfig.worker.json
 ├── vite.config.ts
-└── wrangler.jsonc
+└── wrangler.jsonc                 # D1 & Email Routing worker configuration
 ```
 
 ---
@@ -226,7 +237,7 @@ KwikFrame/
 # Typecheck across client and worker
 npm run typecheck
 
-# Run full automated test suite (39 tests across Phases 1, 2, and 3)
+# Run full automated test suite (53 tests across Phases 1, 2, 3, and 4)
 npm test
 
 # Production build (Vite bundle + Worker compilation)

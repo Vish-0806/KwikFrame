@@ -4,12 +4,18 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2024-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  /**
+   * Static Assets: Serves production React client bundle
+   */
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "single-page-application"
   },
+  /**
+   * Cloudflare D1 Database: KwikFrame relational ledger
+   */
   "d1_databases": [
     {
       "binding": "DB",
@@ -18,4 +24,17 @@
       "migrations_dir": "migrations"
     }
   ]
+  /**
+   * Cloudflare Email Routing Configuration:
+   *
+   * To route inbound bank alert emails to KwikFrame:
+   * 1. In Cloudflare Dashboard -> Email Routing -> Routing Rules:
+   *    - Set catch-all or custom address (e.g. *@kwikframe.com) action to "Send to a Worker".
+   *    - Select this "kwikframe" worker as the destination.
+   * 2. Cloudflare automatically delivers incoming email events directly to the
+   *    exported `async email(message: ForwardableEmailMessage, env: Env, ctx: ExecutionContext)`
+   *    handler in `src/worker/index.ts`.
+   * 3. The email pipeline parses MIME headers, validates SPF/DKIM/DMARC in Authentication-Results,
+   *    verifies sender against photographer allowlists, and logs decisions to `email_audit_logs`.
+   */
 }

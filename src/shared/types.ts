@@ -243,3 +243,20 @@ export interface PaymentRequestDetailResponse {
   unlockedPhotos: Photo[];
   timestamp: EpochMs;
 }
+
+// Phase 4 Types: Email Audit Logs & Inbound Email Verification
+
+export interface EmailAuditLogsResponse {
+  ok: true;
+  logs: EmailAuditLog[];
+  count: number;
+  timestamp: EpochMs;
+}
+
+export interface InboundEmailSimulateRequest {
+  rawEmail: string;
+  envelopeTo?: string;
+  envelopeFrom?: string;
+  testBypassAuth?: boolean;
+}
+
