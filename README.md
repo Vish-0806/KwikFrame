@@ -125,40 +125,54 @@ erDiagram
     }
 ```
 
-### Table Specifications:
+---
 
-1. **`photographers`**:
-   - `forward_email`: Unique forwarding inbox provisioned on Cloudflare Email Routing (e.g. `p1-rohan@pay.kwikframe.example`).
-   - `allowed_senders_json`: JSON array of trusted bank alert sender addresses (e.g. `["alerts@hdfcbank.com"]`).
-2. **`events`**:
-   - `photo_price_paise`: Per-photo price in paise (CHECK `> 0`).
-   - Cascades deletion to photos if an event is pruned.
-3. **`photos`**:
-   - Stores `preview_url` (watermarked preview asset) and `highres_url` (unlocked full-resolution asset).
-   - `tag_or_bib`: Searchable bib number or zone tag (e.g., `BIB-1042`, `DANDIYA-12`).
-4. **`payment_requests`**:
-   - `status`: Restricted to `('PENDING', 'SUCCESS', 'EXPIRED', 'LATE_PAYMENT_FLAGGED')`.
-   - `expires_at`: Strict check constraint enforcing `expires_at > created_at` (typically `created_at + 300000ms`).
-5. **`processed_transactions`**:
-   - `bank_txn_id` as **PRIMARY KEY**: Enforces DB-level idempotency so a UTR/bank transaction cannot be credited or processed more than once.
-   - `outcome`: Restricted to `('MATCHED', 'DUPLICATE_IGNORED', 'UNTRUSTED_REJECTED', 'LATE_NO_UNLOCK', 'UNMATCHED')`.
-6. **`email_audit_logs`**:
-   - Immutable security audit trail recording SPF/DKIM validation (`auth_check_passed`), raw headers, and decisions.
+## 📡 API Endpoints (Phases 1–3)
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Validates D1 database connectivity and returns live counts for all 6 core tables. |
+| `GET` | `/api/photographers` | Returns all registered photographers enriched with their active events count. |
+| `POST` | `/api/photographers` | Onboards a new photographer with unique `forward_email`, direct UPI ID, and trusted bank alert domains. |
+| `GET` | `/api/events` | Returns all events joined with photographer details (`photographer_name`, `studio_name`, `upi_id`) and photo count. |
+| `POST` | `/api/events` | Creates a new event under a photographer with `photo_price_paise (> 0)` and optional starter photos. |
+| `GET` | `/api/events/:eventId` | Returns event details, photographer info, and ordered photo gallery (`sort_order ASC, id ASC`). |
+| `POST` | `/api/cart/quote` | Validates that selected photo IDs are non-empty, unique, and strictly belong to `eventId`. Queries authoritative price in D1 and calculates integer paise total. |
+| `POST` | `/api/payment-requests` | Validates photo selection against D1, calculates authoritative paise total, sets strict 5-min window (`expires_at = created_at + 300_000`), generates `short_ref` (`KF-XXXXXX`), and encodes a compliant `upi://pay` URI. |
+| `GET` | `/api/payment-requests/:id` | Polls payment request state with remaining countdown milliseconds. Auto-expires pending requests in D1 when expired. Strictly protects `highres_url` until `SUCCESS`. |
+| `POST` | `/api/payment-requests/:id/expire-now` | Test/demo helper that expires an active pending request immediately for automated test suites and live UI validation. |
 
 ---
 
-## 🌾 Seed Data (`migrations/0002_seed.sql`)
+## 🎨 Frontend Navigation & Experience
 
-The seed migration uses `INSERT OR IGNORE` to guarantee safe idempotent execution:
+The application is structured into cohesive user views:
 
-| Photographer | Studio | Direct UPI ID | Forward Email | Event Title | Price | Photos |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Rohan Kulkarni** | Rohan Garba Frames | `rohan.garba@okhdfcbank` | `p1-rohan@pay.kwikframe.example` | Navratri Garba Night 1 | ₹150.00 (`15000` paise) | 6 sample photos (`CIRC-01`, `DANDIYA-12`...) |
-| **Ananya Menon** | Ananya RacePix | `ananya.racepix@okicici` | `p2-ananya@pay.kwikframe.example` | Bengaluru 10K Marathon | ₹200.00 (`20000` paise) | 6 sample photos (`BIB-1042`, `FINISH-LINE`...) |
+1. **📸 Event Gallery & Photo Cart (Primary Guest Flow)**:
+   - Dynamic event switcher (`Navratri Garba Night 1`, `Bengaluru 10K Marathon`, or newly added events).
+   - Event banner with direct UPI ID, photographer details, and price in ₹ and paise.
+   - Search by photo title or bib/tag (e.g. `BIB-1042`, `CIRC-01`).
+   - Quick filters (`All`, `Selected`, `Unselected`) and multi-select actions (`Select All`, `Clear`).
+   - Interactive photo cards with preview watermarks, locked tags, selection checkboxes, and zoom modal.
+   - Sticky selection cart bar computing live quotes via `/api/cart/quote` with zero-gateway direct settlement assurance.
 
-All 12 photos have self-contained local SVG assets mounted under `/public/sample-photos/`:
-- `*_preview.svg`: Features diagonal dynamic watermarking, locked preview stamps, and tag badges.
-- `*_highres.svg`: High-resolution unlocked rendering with EXIF camera badge and verified watermark-free graphic.
+2. **⚡ Direct UPI Payment & Live 5-Minute Status Flow (Phase 3)**:
+   - Dynamic UPI QR Code rendered directly onto an HTML `<canvas>` using `qrcode`.
+   - Native mobile deep-link intent (`upi://pay?...`) allowing one-tap checkout in GPay, PhonePe, Paytm, and BHIM.
+   - Clear payee breakdown: exact amount in ₹, photographer's verified UPI ID, and short reference tag (`KF-XXXXXX`) with one-click copy buttons.
+   - Live visual countdown timer (`MM:SS` from 5:00 to 0:00) synchronized with server-side `remainingMs`.
+   - Real-time reactive status polling (every 2.5s) monitoring Cloudflare D1 state transitions (`PENDING` ➔ `SUCCESS` or `EXPIRED`).
+   - Deep-linkable & refresh-tolerant URL state (`?requestId=...`).
+   - Instant deterministic expiry testing via "Simulate 5-Min Expiry (Test)" button.
+   - Automatic photo unlocking: strictly releases high-resolution download URLs upon bank-verified `SUCCESS`.
+
+3. **🏢 Photographer & Event Studio**:
+   - Management cards for registered photographers showing UPI IDs, forwarding addresses, and trusted bank senders.
+   - Interactive forms to onboard new photographers (with automated email address generation) and launch new events.
+
+4. **📊 D1 Health & Schema**:
+   - Live query latency monitor and table counts across the Cloudflare D1 ledger.
+   - Raw JSON response viewer and architectural unit standards guide.
 
 ---
 
@@ -166,8 +180,8 @@ All 12 photos have self-contained local SVG assets mounted under `/public/sample
 
 ```
 KwikFrame/
-├── .gitignore                     # Git ignore rules for Wrangler, Vite & Node
-├── index.html                     # Frontend HTML entrypoint
+├── .gitignore
+├── index.html
 ├── migrations/
 │   ├── 0001_init.sql              # Initial D1 schema with constraints & indexes
 │   └── 0002_seed.sql              # Idempotent seed data (Rohan & Ananya)
@@ -178,87 +192,43 @@ KwikFrame/
 │   └── generate_sample_photos.js  # Asset generation utility
 ├── src/
 │   ├── client/                    # React 18 Frontend
-│   │   ├── App.css
-│   │   ├── App.tsx                # Health & entity inspection dashboard
+│   │   ├── App.css                # Polished dark-mode UI with QR & modal styling
+│   │   ├── App.tsx                # Multi-tab gallery, studio, health & UPI checkout flow
 │   │   ├── index.css
 │   │   └── main.tsx
 │   ├── shared/                    # Shared Types & Unit Helpers
-│   │   ├── types.ts               # D1 Models, HealthResponse, ApiErrorResponse
-│   │   └── units.ts               # formatPaiseToInr, formatEpochMs, etc.
+│   │   ├── types.ts               # Core domain models, API DTOs & response contracts
+│   │   └── units.ts               # formatPaiseToInr, inrToPaise, formatEpochMs
 │   └── worker/                    # Cloudflare Worker Backend
-│       ├── index.ts               # GET /api/health, static fallback & email handler
-│       └── types.ts               # Env bindings (DB, ASSETS)
-├── tsconfig.json                  # Client & shared TypeScript config
-├── tsconfig.worker.json           # Cloudflare Worker TypeScript config
-├── vite.config.ts                 # Vite bundler config
-└── wrangler.jsonc                 # Cloudflare Wrangler configuration (D1 & Assets)
+│       ├── index.ts               # API router & email entrypoint
+│       ├── types.ts               # Env bindings (DB, ASSETS)
+│       ├── utils.ts               # JSON & error response helpers
+│       └── routes/
+│           ├── cart.ts            # POST /api/cart/quote authoritative calculation
+│           ├── events.ts          # GET/POST /api/events & GET /api/events/:id
+│           ├── payments.ts        # POST /api/payment-requests, GET /:id, POST /:id/expire-now
+│           └── photographers.ts   # GET/POST /api/photographers
+├── test/
+│   ├── phase1.test.mjs            # 14 schema and basic worker tests
+│   ├── phase2.test.mjs            # 14 photographer, event & cart quote tests
+│   └── phase3.test.mjs            # 11 payment request, UPI URI, polling & expiry tests
+├── tsconfig.json
+├── tsconfig.worker.json
+├── vite.config.ts
+└── wrangler.jsonc
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Running Verification & Tests
 
-### 1. Install Dependencies
 ```bash
-npm install
-```
-
-### 2. Run Database Migrations (Local D1)
-```bash
-npm run db:migrate:local
-```
-
-### 3. Seed Database (Local D1)
-```bash
-npm run db:seed:local
-```
-
-### 4. Run Typecheck & Build
-```bash
+# Typecheck across client and worker
 npm run typecheck
+
+# Run full automated test suite (39 tests across Phases 1, 2, and 3)
+npm test
+
+# Production build (Vite bundle + Worker compilation)
 npm run build
 ```
-
-### 5. Start Development
-To run the full-stack worker and static assets locally:
-```bash
-npm run dev:worker
-```
-Or to run the Vite dev server with API proxying:
-```bash
-npm run dev
-```
-
----
-
-## 🩺 API Verification
-
-### `GET /api/health`
-Returns live D1 connectivity status and entity counts across all 6 tables:
-
-```json
-{
-  "ok": true,
-  "service": "kwikframe",
-  "counts": {
-    "photographers": 2,
-    "events": 2,
-    "photos": 12,
-    "paymentRequests": 0,
-    "processedTransactions": 0,
-    "emailAuditLogs": 0
-  },
-  "timestamp": 1732438800000
-}
-```
-
-### Error Responses for Unknown `/api/*` Routes
-```json
-{
-  "ok": false,
-  "error": "Not Found",
-  "message": "API route not found: /api/unknown",
-  "timestamp": 1732438800000
-}
-```
-Non-API routes automatically fall back to serving the React SPA via Cloudflare Workers Static Assets (`env.ASSETS`).

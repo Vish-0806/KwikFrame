@@ -1,14 +1,27 @@
-import type { Env } from './types';
-import type { HealthResponse, ApiErrorResponse } from '../shared/types';
+import type { Env } from './types.ts';
+import type { HealthResponse, ApiErrorResponse } from '../shared/types.ts';
+import { handleGetPhotographers, handleCreatePhotographer } from './routes/photographers.ts';
+import { handleGetEvents, handleGetEventById, handleCreateEvent } from './routes/events.ts';
+import { handleCartQuote } from './routes/cart.ts';
+import {
+  handleCreatePaymentRequest,
+  handleGetPaymentRequest,
+  handleExpirePaymentRequestNow,
+} from './routes/payments.ts';
+import { JSON_HEADERS } from './utils.ts';
 
 /**
  * KwikFrame Worker Entrypoint
  *
  * Provides:
  * 1. GET /api/health - Validates D1 connectivity and returns entity counts
- * 2. Structured JSON error responses for unknown /api/* routes
- * 3. Fallback to static assets via env.ASSETS for SPA client routing
- * 4. email() entrypoint for Cloudflare Email Routing in Phase 2
+ * 2. GET /api/photographers & POST /api/photographers - Photographer listing & onboarding
+ * 3. GET /api/events & POST /api/events - Event management with photographer join
+ * 4. GET /api/events/:eventId - Event details with ordered photos
+ * 5. POST /api/cart/quote - Authoritative D1 cart price calculation & validation
+ * 6. Structured JSON error responses for unknown /api/* routes
+ * 7. Fallback to static assets via env.ASSETS for SPA client routing
+ * 8. email() entrypoint for Cloudflare Email Routing in Phase 3
  */
 export default {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
@@ -18,11 +31,7 @@ export default {
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type',
-        },
+        headers: JSON_HEADERS,
       });
     }
 
@@ -46,24 +55,20 @@ export default {
     console.log(
       `[KwikFrame Email Receiver] Received inbound email from ${message.from} to ${message.to}`
     );
-    // Email parsing, bank alert validation, and UTR/txn matching will be activated in Phase 2.
+    // Email parsing, bank alert validation, and UTR/txn matching will be activated in Phase 3.
   },
 };
 
 /**
- * Handles all /api/* requests
+ * Handles all /api/* requests with strict routing and validation
  */
 async function handleApiRequest(url: URL, request: Request, env: Env): Promise<Response> {
-  const jsonHeaders = {
-    'Content-Type': 'application/json',
-    'Cache-Control': 'no-store, no-cache, must-revalidate',
-    'Access-Control-Allow-Origin': '*',
-  };
+  const pathname = url.pathname;
+  const method = request.method;
 
-  // GET /api/health
-  if (url.pathname === '/api/health' && request.method === 'GET') {
+  // 1. Health check: GET /api/health
+  if (pathname === '/api/health' && method === 'GET') {
     try {
-      // Execute batched count queries across all 6 core tables in a single D1 roundtrip
       const results = await env.DB.batch<{ c: number }>([
         env.DB.prepare('SELECT COUNT(*) as c FROM photographers'),
         env.DB.prepare('SELECT COUNT(*) as c FROM events'),
@@ -86,33 +91,85 @@ async function handleApiRequest(url: URL, request: Request, env: Env): Promise<R
         ok: true,
         service: 'kwikframe',
         counts,
-        timestamp: Date.now(), // Epoch milliseconds
+        timestamp: Date.now(),
       };
 
       return new Response(JSON.stringify(payload, null, 2), {
         status: 200,
-        headers: jsonHeaders,
+        headers: JSON_HEADERS,
       });
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : String(err);
-      console.error('[Health Check Failed]', errorMessage);
-
       const errorPayload: ApiErrorResponse = {
         ok: false,
         error: 'Database Error',
         message: `Failed to query D1 database: ${errorMessage}`,
         timestamp: Date.now(),
       };
-
       return new Response(JSON.stringify(errorPayload, null, 2), {
         status: 500,
-        headers: jsonHeaders,
+        headers: JSON_HEADERS,
       });
     }
   }
 
-  // GET /api/seed-summary - Convenient inspection endpoint returning seeded data for UI verification
-  if (url.pathname === '/api/seed-summary' && request.method === 'GET') {
+  // 2. Photographers: GET /api/photographers
+  if (pathname === '/api/photographers' && method === 'GET') {
+    return handleGetPhotographers(env);
+  }
+
+  // 3. Photographers: POST /api/photographers
+  if (pathname === '/api/photographers' && method === 'POST') {
+    return handleCreatePhotographer(request, env);
+  }
+
+  // 4. Events: GET /api/events
+  if (pathname === '/api/events' && method === 'GET') {
+    return handleGetEvents(env);
+  }
+
+  // 5. Events: POST /api/events
+  if (pathname === '/api/events' && method === 'POST') {
+    return handleCreateEvent(request, env);
+  }
+
+  // 6. Single Event: GET /api/events/:eventId
+  if (pathname.startsWith('/api/events/') && method === 'GET') {
+    const eventId = pathname.slice('/api/events/'.length).trim();
+    if (eventId) {
+      return handleGetEventById(eventId, env);
+    }
+  }
+
+  // 7. Cart Quote: POST /api/cart/quote
+  if (pathname === '/api/cart/quote' && method === 'POST') {
+    return handleCartQuote(request, env);
+  }
+
+  // 8. Create Payment Request: POST /api/payment-requests
+  if (pathname === '/api/payment-requests' && method === 'POST') {
+    return handleCreatePaymentRequest(request, env);
+  }
+
+  // 9. Expire Payment Request Immediately (Demo/Test): POST /api/payment-requests/:requestId/expire-now
+  if (pathname.startsWith('/api/payment-requests/') && pathname.endsWith('/expire-now') && method === 'POST') {
+    const withoutPrefix = pathname.slice('/api/payment-requests/'.length);
+    const requestId = withoutPrefix.slice(0, withoutPrefix.length - '/expire-now'.length).trim();
+    if (requestId) {
+      return handleExpirePaymentRequestNow(requestId, env);
+    }
+  }
+
+  // 10. Get Payment Request & Live Status: GET /api/payment-requests/:requestId
+  if (pathname.startsWith('/api/payment-requests/') && method === 'GET') {
+    const requestId = pathname.slice('/api/payment-requests/'.length).trim();
+    if (requestId) {
+      return handleGetPaymentRequest(requestId, env);
+    }
+  }
+
+  // 11. Seed Summary: GET /api/seed-summary
+  if (pathname === '/api/seed-summary' && method === 'GET') {
     try {
       const photographers = await env.DB.prepare('SELECT * FROM photographers ORDER BY created_at ASC').all();
       const events = await env.DB.prepare('SELECT * FROM events ORDER BY created_at ASC').all();
@@ -130,13 +187,13 @@ async function handleApiRequest(url: URL, request: Request, env: Env): Promise<R
           null,
           2
         ),
-        { status: 200, headers: jsonHeaders }
+        { status: 200, headers: JSON_HEADERS }
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       return new Response(
         JSON.stringify({ ok: false, error: 'Database Error', message: msg, timestamp: Date.now() }),
-        { status: 500, headers: jsonHeaders }
+        { status: 500, headers: JSON_HEADERS }
       );
     }
   }
@@ -145,12 +202,12 @@ async function handleApiRequest(url: URL, request: Request, env: Env): Promise<R
   const notFoundPayload: ApiErrorResponse = {
     ok: false,
     error: 'Not Found',
-    message: `API route not found: ${url.pathname}`,
+    message: `API route not found: ${pathname}`,
     timestamp: Date.now(),
   };
 
   return new Response(JSON.stringify(notFoundPayload, null, 2), {
     status: 404,
-    headers: jsonHeaders,
+    headers: JSON_HEADERS,
   });
 }

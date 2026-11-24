@@ -40,6 +40,11 @@ export interface Photographer {
   created_at: EpochMs;
 }
 
+export interface PhotographerWithCount extends Photographer {
+  events_count: number;
+  allowed_senders: string[];
+}
+
 export interface Event {
   id: string;
   photographer_id: string;
@@ -47,6 +52,14 @@ export interface Event {
   event_type: string;
   photo_price_paise: Paise;
   created_at: EpochMs;
+}
+
+export interface EnrichedEvent extends Event {
+  photographer_name: string;
+  studio_name: string;
+  upi_id: string;
+  forward_email: string;
+  photos_count: number;
 }
 
 export interface Photo {
@@ -57,6 +70,14 @@ export interface Photo {
   preview_url: string;
   highres_url: string;
   sort_order: number;
+}
+
+export interface EventDetailResponse {
+  ok: true;
+  event: Event;
+  photographer: Photographer;
+  photos: Photo[];
+  timestamp: EpochMs;
 }
 
 export interface PaymentRequest {
@@ -119,5 +140,106 @@ export interface ApiErrorResponse {
   ok: false;
   error: string;
   message: string;
+  timestamp: EpochMs;
+}
+
+// Phase 2 DTOs
+
+export interface CreatePhotographerRequest {
+  name: string;
+  studioName?: string;
+  studio_name?: string;
+  upiId?: string;
+  upi_id?: string;
+  forwardEmail?: string;
+  forward_email?: string;
+  allowedSenders?: string[] | string;
+  allowed_senders_json?: string[] | string;
+}
+
+export interface CreateEventRequest {
+  photographerId?: string;
+  photographer_id?: string;
+  title: string;
+  eventType?: string;
+  event_type?: string;
+  photoPricePaise?: number;
+  photo_price_paise?: number;
+  photos?: Array<{
+    title: string;
+    tagOrBib?: string;
+    tag_or_bib?: string;
+    previewUrl?: string;
+    preview_url?: string;
+    highresUrl?: string;
+    highres_url?: string;
+    sortOrder?: number;
+    sort_order?: number;
+  }>;
+}
+
+export interface CartQuoteRequest {
+  eventId: string;
+  selectedPhotoIds: string[];
+}
+
+export interface CartQuoteResponse {
+  ok: true;
+  eventId: string;
+  eventTitle: string;
+  photographer: {
+    id: string;
+    name: string;
+    studioName: string;
+    upiId: string;
+  };
+  photoCount: number;
+  unitPricePaise: Paise;
+  totalAmountPaise: Paise;
+  formattedUnitPrice: string;
+  formattedTotalAmount: string;
+  photos: Photo[];
+  timestamp: EpochMs;
+}
+
+// Phase 3 DTOs: 5-Minute Payment Requests & UPI Intent Flow
+
+export interface UpiPaymentDetails {
+  uri: string;
+  payeeVpa: string;
+  payeeName: string;
+  amountPaise: Paise;
+  formattedAmount: string;
+  currency: 'INR';
+  shortRef: string;
+}
+
+export interface CreatePaymentRequestDto {
+  eventId: string;
+  selectedPhotoIds: string[];
+  guestSessionId?: string;
+}
+
+export interface CreatePaymentResponse {
+  ok: true;
+  request: PaymentRequest;
+  remainingMs: number;
+  upi: UpiPaymentDetails;
+  selectedPhotos: Photo[];
+  timestamp: EpochMs;
+}
+
+export interface PaymentRequestDetailResponse {
+  ok: true;
+  request: PaymentRequest & {
+    event_title?: string;
+    photographer_name?: string;
+    studio_name?: string;
+    photographer_upi_id?: string;
+  };
+  remainingMs: number;
+  upi: UpiPaymentDetails;
+  selectedPhotos: Array<Omit<Photo, 'highres_url'> & { highres_url?: string | null }>;
+  unlockedPhotos: Photo[];
   timestamp: EpochMs;
 }

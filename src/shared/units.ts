@@ -1,4 +1,4 @@
-import { EpochMs, Paise } from './types';
+import type { EpochMs, Paise } from './types.ts';
 
 /**
  * Strict 5-minute payment window duration in milliseconds (300,000 ms).
