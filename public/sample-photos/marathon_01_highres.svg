@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1200" width="1600" height="1200">
+  <defs>
+    <linearGradient id="hrGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D47A1" />
+      <stop offset="50%" stop-color="#00838F" />
+      <stop offset="100%" stop-color="#00E676" />
+    </linearGradient>
+    <radialGradient id="hrGlow" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.35)" />
+      <stop offset="60%" stop-color="rgba(255,255,255,0.05)" />
+      <stop offset="100%" stop-color="rgba(0,0,0,0.6)" />
+    </radialGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1600" height="1200" fill="url(#hrGrad)" />
+  <rect width="1600" height="1200" fill="url(#hrGlow)" />
+
+  <!-- Intricate Vector Patterns (High Quality Render) -->
+  <g opacity="0.25" stroke="#FFFFFF" stroke-width="3" fill="none">
+    <circle cx="800" cy="540" r="380" />
+    <circle cx="800" cy="540" r="300" stroke-dasharray="16 16" />
+    <circle cx="800" cy="540" r="220" />
+    <circle cx="800" cy="540" r="140" stroke-dasharray="8 8" />
+    <polygon points="800,160 1120,700 480,700" stroke-width="4" />
+    <polygon points="800,920 480,380 1120,380" stroke-width="4" />
+  </g>
+
+  <!-- Hero Centerpiece Graphic -->
+  <circle cx="800" cy="520" r="140" fill="rgba(255,255,255,0.15)" stroke="#FFFFFF" stroke-width="5" filter="url(#shadow)" />
+  <text x="800" y="565" font-size="110" text-anchor="middle">🏃</text>
+
+  <!-- Unlocked Master Banner -->
+  <rect x="100" y="960" width="1400" height="160" rx="24" fill="rgba(15, 23, 42, 0.85)" stroke="rgba(255,255,255,0.3)" stroke-width="2" filter="url(#shadow)" />
+  <text x="160" y="1030" fill="#FFFFFF" font-family="Segoe UI, Roboto, sans-serif" font-size="44" font-weight="800">Cubbon Park Dawn Stride</text>
+  <text x="160" y="1080" fill="#94A3B8" font-family="Segoe UI, Roboto, sans-serif" font-size="24">
+    Bengaluru 10K Marathon • Index Tag: <tspan fill="#38BDF8" font-weight="700">BIB-1042</tspan> • <tspan fill="#4ADE80" font-weight="700">HIGH-RESOLUTION ORIGINAL UNLOCKED</tspan>
+  </text>
+
+  <!-- Camera & EXIF Metadata Badge -->
+  <g transform="translate(100, 80)">
+    <rect width="520" height="64" rx="12" fill="rgba(0,0,0,0.6)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+    <text x="24" y="40" fill="#F8FAFC" font-family="Consolas, monospace" font-size="20">📷 SONY A7R V • 85mm f/1.4 • 1/1250s</text>
+  </g>
+
+  <!-- Official Celebrare Unlocked Seal -->
+  <g transform="translate(1120, 80)">
+    <rect width="380" height="64" rx="12" fill="rgba(16, 185, 129, 0.9)" filter="url(#shadow)" />
+    <text x="190" y="42" fill="#FFFFFF" font-family="Segoe UI, Roboto, sans-serif" font-size="20" font-weight="800" text-anchor="middle">
+      ✓ VERIFIED ORIGINAL
+    </text>
+  </g>
+</svg>

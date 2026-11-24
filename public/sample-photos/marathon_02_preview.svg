@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1B5E20" />
+      <stop offset="60%" stop-color="#33691E" />
+      <stop offset="100%" stop-color="#76FF03" />
+    </linearGradient>
+    <pattern id="wmPattern" width="240" height="120" patternTransform="rotate(-25 0 0)" patternUnits="userSpaceOnUse">
+      <text x="10" y="40" fill="rgba(255,255,255,0.18)" font-family="Arial, sans-serif" font-weight="900" font-size="16" letter-spacing="2">KWIKFRAME</text>
+      <text x="20" y="80" fill="rgba(255,255,255,0.12)" font-family="Arial, sans-serif" font-weight="bold" font-size="12" letter-spacing="1">PREVIEW • UNPAID</text>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="40%" r="45%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.25)" />
+      <stop offset="100%" stop-color="rgba(0,0,0,0.5)" />
+    </radialGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="600" fill="url(#bgGrad)" />
+  <rect width="800" height="600" fill="url(#glow)" />
+
+  <!-- Geometric Decorative Backdrop Elements -->
+  <g opacity="0.15" stroke="#FFFFFF" stroke-width="2" fill="none">
+    <circle cx="400" cy="270" r="180" />
+    <circle cx="400" cy="270" r="130" stroke-dasharray="8 8" />
+    <circle cx="400" cy="270" r="80" />
+    <polygon points="400,100 550,350 250,350" />
+    <polygon points="400,440 250,190 550,190" />
+  </g>
+
+  <!-- Main Center Icon Graphic -->
+  <circle cx="400" cy="260" r="70" fill="rgba(0,0,0,0.4)" stroke="rgba(255,255,255,0.3)" stroke-width="3" />
+  <text x="400" y="280" font-size="54" text-anchor="middle">⚡</text>
+
+  <!-- Title & Tag Overlay -->
+  <rect x="50" y="480" width="700" height="85" rx="16" fill="rgba(0, 0, 0, 0.65)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+  <text x="80" y="520" fill="#FFFFFF" font-family="Segoe UI, Roboto, sans-serif" font-size="24" font-weight="700">MG Road Lead Pack Breakaway</text>
+  <text x="80" y="546" fill="#CBD5E1" font-family="Segoe UI, Roboto, sans-serif" font-size="14">Bengaluru 10K Marathon • Tag/Bib: <tspan fill="#F59E0B" font-weight="700">BIB-2189</tspan></text>
+
+  <!-- Watermark Grid Pattern -->
+  <rect width="800" height="600" fill="url(#wmPattern)" pointer-events="none" />
+
+  <!-- Diagonal Watermark Banner -->
+  <g transform="rotate(-30 400 300)">
+    <rect x="-100" y="270" width="1000" height="60" fill="rgba(239, 68, 68, 0.45)" />
+    <text x="400" y="310" fill="#FFFFFF" font-family="Segoe UI, Roboto, sans-serif" font-size="20" font-weight="800" letter-spacing="4" text-anchor="middle">
+      🔒 PREVIEW ONLY • DIRECT UPI TO UNLOCK
+    </text>
+  </g>
+
+  <!-- Watermark Badge Top Right -->
+  <rect x="590" y="30" width="180" height="38" rx="8" fill="rgba(0,0,0,0.7)" stroke="#EF4444" stroke-width="1.5" />
+  <text x="680" y="54" fill="#FCA5A5" font-family="Segoe UI, Roboto, sans-serif" font-size="13" font-weight="700" text-anchor="middle">LOCKED PREVIEW</text>
+</svg>

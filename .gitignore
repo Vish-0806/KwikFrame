@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build artifacts
+dist/
+dist-client/
+.wrangler/
+
+# Environment and secrets
+.dev.vars
+.env
+.env.local
+.env.*.local
+
+# SQLite and local databases
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-journal
+*.db-journal
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
