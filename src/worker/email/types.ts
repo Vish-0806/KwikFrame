@@ -1,4 +1,4 @@
-import type { EpochMs, Paise, Photographer, PaymentRequest } from '../../shared/types.ts';
+import type { EpochMs, Paise, Photographer, PaymentRequest, TransactionOutcome } from '../../shared/types.ts';
 
 export interface InboundEmailInput {
   raw: string | ArrayBuffer | Uint8Array | ReadableStream;
@@ -46,6 +46,7 @@ export interface ProcessEmailResult {
   parsedAmountPaise: Paise | null;
   matchedRequestId?: string | null;
   matchedRequest?: PaymentRequest;
+  outcome?: TransactionOutcome;
   photographer?: Photographer;
   timestamp: EpochMs;
 }

@@ -7,7 +7,10 @@ import {
   handleCreatePaymentRequest,
   handleGetPaymentRequest,
   handleExpirePaymentRequestNow,
+  handleListPaymentRequests,
 } from './routes/payments.ts';
+import { handleListTransactions } from './routes/transactions.ts';
+import { handleRunDemoScenario } from './routes/demo.ts';
 import { handleGetEmailAuditLogs, handleSimulateEmail } from './routes/auditLogs.ts';
 import { processInboundEmail } from './email/pipeline.ts';
 import { JSON_HEADERS } from './utils.ts';
@@ -170,6 +173,11 @@ async function handleApiRequest(url: URL, request: Request, env: Env): Promise<R
     return handleCreatePaymentRequest(request, env);
   }
 
+  // 8b. List Payment Requests: GET /api/payment-requests
+  if (pathname === '/api/payment-requests' && method === 'GET') {
+    return handleListPaymentRequests(url, env);
+  }
+
   // 9. Expire Payment Request Immediately (Demo/Test): POST /api/payment-requests/:requestId/expire-now
   if (pathname.startsWith('/api/payment-requests/') && pathname.endsWith('/expire-now') && method === 'POST') {
     const withoutPrefix = pathname.slice('/api/payment-requests/'.length);
@@ -185,6 +193,16 @@ async function handleApiRequest(url: URL, request: Request, env: Env): Promise<R
     if (requestId) {
       return handleGetPaymentRequest(requestId, env);
     }
+  }
+
+  // 11. Processed Transactions: GET /api/transactions
+  if (pathname === '/api/transactions' && method === 'GET') {
+    return handleListTransactions(url, env);
+  }
+
+  // 12. Demo Scenario Runner: POST /api/demo/run-scenario
+  if (pathname === '/api/demo/run-scenario' && method === 'POST') {
+    return handleRunDemoScenario(request, env);
   }
 
   // 11. Seed Summary: GET /api/seed-summary

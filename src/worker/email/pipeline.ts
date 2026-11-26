@@ -158,6 +158,7 @@ export async function processInboundEmail(
       photographerId: photographerRow.id,
       parsedTxnId: parsedEmail.parsedTxnId,
       parsedAmountPaise: parsedEmail.parsedAmountPaise,
+      outcome: 'UNTRUSTED_REJECTED',
       photographer: photographerRow,
       timestamp: receivedAt,
     };
@@ -287,6 +288,14 @@ export async function processInboundEmail(
     )
     .run();
 
+  const outcome = matchResult.ok
+    ? 'MATCHED'
+    : matchResult.decision === 'DUPLICATE_IGNORED'
+    ? 'DUPLICATE_IGNORED'
+    : matchResult.decision === 'LATE_PAYMENT_NO_UNLOCK'
+    ? 'LATE_NO_UNLOCK'
+    : 'UNMATCHED';
+
   return {
     ok: matchResult.ok,
     auditLogId,
@@ -298,6 +307,7 @@ export async function processInboundEmail(
     parsedAmountPaise: extraction.amountPaise,
     matchedRequestId: matchResult.matchedRequestId,
     matchedRequest: matchResult.matchedRequest,
+    outcome,
     photographer: photographerRow,
     timestamp: receivedAt,
   };

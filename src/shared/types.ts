@@ -260,3 +260,66 @@ export interface InboundEmailSimulateRequest {
   testBypassAuth?: boolean;
 }
 
+// Phase 6 Types: Demo Lab, Transactions & Scenarios
+
+export interface EnrichedPaymentRequest extends PaymentRequest {
+  event_title?: string;
+  photographer_name?: string;
+  studio_name?: string;
+  photo_count?: number;
+}
+
+export interface PaymentRequestsListResponse {
+  ok: true;
+  requests: EnrichedPaymentRequest[];
+  count: number;
+  timestamp: EpochMs;
+}
+
+export interface EnrichedProcessedTransaction extends ProcessedTransaction {
+  photographer_name?: string;
+  studio_name?: string;
+  matched_short_ref?: string | null;
+  matched_amount_paise?: Paise | null;
+}
+
+export interface TransactionsListResponse {
+  ok: true;
+  transactions: EnrichedProcessedTransaction[];
+  count: number;
+  timestamp: EpochMs;
+}
+
+export type DemoScenarioType =
+  | 'valid_payment'
+  | 'spoofed_email'
+  | 'duplicate_replay'
+  | 'late_payment';
+
+export interface DemoScenarioRequest {
+  scenario: DemoScenarioType;
+  photographerId?: string;
+  eventId?: string;
+}
+
+export interface DemoScenarioResponse {
+  ok: boolean;
+  scenario: DemoScenarioType;
+  description: string;
+  photographerId: string;
+  photographerName: string;
+  requestId?: string;
+  shortRef?: string;
+  bankTxnId?: string;
+  amountPaise?: Paise;
+  formattedAmount?: string;
+  status?: PaymentRequestStatus;
+  outcome?: TransactionOutcome;
+  auditDecision?: string;
+  photosLocked: boolean;
+  unlockedPhotos?: Photo[];
+  message: string;
+  timestamp: EpochMs;
+}
+
+

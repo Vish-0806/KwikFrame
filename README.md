@@ -197,7 +197,7 @@ KwikFrame/
 ├── src/
 │   ├── client/                    # React 18 Frontend
 │   │   ├── App.css                # Dark-mode UI with QR, modal & audit log table styles
-│   │   ├── App.tsx                # Multi-tab gallery, studio, health & email simulator
+│   │   ├── App.tsx                # Multi-tab gallery, studio, health, simulator & Demo Lab
 │   │   ├── index.css
 │   │   └── main.tsx
 │   ├── shared/                    # Shared Types & Unit Helpers
@@ -216,20 +216,33 @@ KwikFrame/
 │       └── routes/
 │           ├── auditLogs.ts       # GET /api/email-audit-logs & POST /api/email/simulate
 │           ├── cart.ts            # POST /api/cart/quote authoritative calculation
+│           ├── demo.ts            # POST /api/demo/run-scenario (Phase 6 demo harness)
 │           ├── events.ts          # GET/POST /api/events & GET /api/events/:id
-│           ├── payments.ts        # POST /api/payment-requests, GET /:id, POST /:id/expire-now
-│           └── photographers.ts   # GET/POST /api/photographers
+│           ├── payments.ts        # POST /api/payment-requests, GET /:id, GET / (list)
+│           ├── photographers.ts   # GET/POST /api/photographers
+│           └── transactions.ts    # GET /api/transactions (Phase 6 observability)
 ├── test/
 │   ├── phase1.test.mjs            # 14 schema and basic worker tests
 │   ├── phase2.test.mjs            # 14 photographer, event & cart quote tests
 │   ├── phase3.test.mjs            # 11 payment request, UPI URI, polling & expiry tests
 │   ├── phase4.test.mjs            # 14 email routing, MIME, SPF/DKIM & allowlist tests
-│   └── phase5.test.mjs            # 9 idempotent matching, 5-min TTL & unlock tests
+│   ├── phase5.test.mjs            # 9 idempotent matching, 5-min TTL & unlock tests
+│   └── phase6.test.mjs            # End-to-end multi-photographer & demo lab tests
+├── docs/
+│   └── ARCHITECTURE.md            # Deep-dive architecture decisions & scaling blueprint
 ├── tsconfig.json
 ├── tsconfig.worker.json
 ├── vite.config.ts
 └── wrangler.jsonc                 # D1 & Email Routing worker configuration
 ```
+
+---
+
+## 🏛️ Comprehensive Architecture Guide
+
+For an in-depth breakdown of architectural decisions, threat models, scaling to thousands of photographers and banks, and wiring live Cloudflare Email Routing on real domains:
+
+👉 **[Read the Full Architecture Guide: docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
 
 ---
 
@@ -239,7 +252,7 @@ KwikFrame/
 # Typecheck across client and worker
 npm run typecheck
 
-# Run full automated test suite (62 tests across Phases 1, 2, 3, 4, and 5)
+# Run full automated test suite across all 6 phases
 npm test
 
 # Production build (Vite bundle + Worker compilation)

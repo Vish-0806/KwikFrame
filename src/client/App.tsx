@@ -10,6 +10,12 @@ import type {
   PaymentRequestDetailResponse,
   EmailAuditLog,
   EmailAuditLogsResponse,
+  EnrichedPaymentRequest,
+  EnrichedProcessedTransaction,
+  DemoScenarioType,
+  DemoScenarioResponse,
+  PaymentRequestsListResponse,
+  TransactionsListResponse,
 } from '../shared/types';
 import {
   formatPaiseToInr,
@@ -21,7 +27,7 @@ import {
 import './App.css';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'gallery' | 'studio' | 'health'>('gallery');
+  const [activeTab, setActiveTab] = useState<'gallery' | 'studio' | 'health' | 'demolab'>('gallery');
 
   // Health data
   const [healthData, setHealthData] = useState<HealthResponse | null>(null);
@@ -36,6 +42,17 @@ export default function App() {
   const [auditLogFilter, setAuditLogFilter] = useState('');
   const [simulatingEmail, setSimulatingEmail] = useState(false);
   const [simulationResult, setSimulationResult] = useState<any>(null);
+
+  // Phase 6: Demo Lab & Observability State
+  const [demoPhotographerId, setDemoPhotographerId] = useState<string>('');
+  const [demoRunningScenario, setDemoRunningScenario] = useState<DemoScenarioType | null>(null);
+  const [demoResult, setDemoResult] = useState<DemoScenarioResponse | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [paymentRequests, setPaymentRequests] = useState<EnrichedPaymentRequest[]>([]);
+  const [paymentRequestsLoading, setPaymentRequestsLoading] = useState(false);
+  const [transactions, setTransactions] = useState<EnrichedProcessedTransaction[]>([]);
+  const [transactionsLoading, setTransactionsLoading] = useState(false);
+  const [demoInspectionTab, setDemoInspectionTab] = useState<'requests' | 'transactions' | 'audit'>('requests');
 
   // Events & Gallery state
   const [events, setEvents] = useState<EnrichedEvent[]>([]);
@@ -242,6 +259,71 @@ export default function App() {
       console.error('Failed to simulate email:', err);
     } finally {
       setSimulatingEmail(false);
+    }
+  };
+
+  // Phase 6: Fetch Recent Payment Requests
+  const fetchPaymentRequests = async (photographerId?: string) => {
+    setPaymentRequestsLoading(true);
+    try {
+      const pId = photographerId !== undefined ? photographerId : demoPhotographerId;
+      const url = pId ? `/api/payment-requests?photographerId=${encodeURIComponent(pId)}` : '/api/payment-requests';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      const data: PaymentRequestsListResponse = await res.json();
+      setPaymentRequests(data.requests || []);
+    } catch (err: unknown) {
+      console.error('Failed to fetch payment requests:', err);
+    } finally {
+      setPaymentRequestsLoading(false);
+    }
+  };
+
+  // Phase 6: Fetch Recent Processed Transactions
+  const fetchTransactions = async (photographerId?: string) => {
+    setTransactionsLoading(true);
+    try {
+      const pId = photographerId !== undefined ? photographerId : demoPhotographerId;
+      const url = pId ? `/api/transactions?photographerId=${encodeURIComponent(pId)}` : '/api/transactions';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+      const data: TransactionsListResponse = await res.json();
+      setTransactions(data.transactions || []);
+    } catch (err: unknown) {
+      console.error('Failed to fetch transactions:', err);
+    } finally {
+      setTransactionsLoading(false);
+    }
+  };
+
+  // Phase 6: Run Demo Edge-Case Scenario
+  const runDemoScenario = async (scenario: DemoScenarioType) => {
+    setDemoRunningScenario(scenario);
+    setDemoError(null);
+    setDemoResult(null);
+    try {
+      const res = await fetch('/api/demo/run-scenario', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scenario,
+          photographerId: demoPhotographerId || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.message || `Scenario failed: HTTP ${res.status}`);
+      }
+      setDemoResult(data);
+      // Automatically refresh inspection views
+      fetchPaymentRequests();
+      fetchTransactions();
+      fetchAuditLogs(demoPhotographerId || undefined);
+      fetchHealth();
+    } catch (err: unknown) {
+      setDemoError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setDemoRunningScenario(null);
     }
   };
 
@@ -625,6 +707,19 @@ export default function App() {
             }}
           >
             <span>📊</span> D1 Health & Schema
+          </button>
+          <button
+            className={`nav-tab-btn ${activeTab === 'demolab' ? 'active' : ''}`}
+            onClick={() => {
+              setActiveTab('demolab');
+              fetchPhotographers();
+              fetchPaymentRequests();
+              fetchTransactions();
+              fetchAuditLogs(demoPhotographerId || undefined);
+              fetchHealth();
+            }}
+          >
+            <span>🧪</span> Demo & Edge-Case Lab
           </button>
         </nav>
       </header>
@@ -1394,6 +1489,494 @@ export default function App() {
                 </table>
               )}
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* TAB 4: PHASE 6 DEMO & EDGE-CASE OBSERVABILITY LAB */}
+      {activeTab === 'demolab' && (
+        <section className="demo-lab-container">
+          {/* Hero Banner with Photographer Selection & Refresh */}
+          <div className="demo-hero-banner">
+            <div>
+              <h2 className="demo-hero-title">
+                <span>🧪</span> Demo & Edge-Case Observability Lab
+              </h2>
+              <p className="demo-hero-desc">
+                Interactive verification suite for zero-gateway direct UPI photo unlocking. Trigger all core lifecycle scenarios across photographers and observe real-time D1 state changes, idempotency guards, and selective high-res photo unlocking.
+              </p>
+            </div>
+
+            <div className="demo-control-bar">
+              <label style={{ fontSize: '0.8rem', color: '#94A3B8', fontWeight: 600 }}>
+                TARGET PHOTOGRAPHER:
+              </label>
+              <select
+                className="demo-photographer-select"
+                value={demoPhotographerId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDemoPhotographerId(val);
+                  fetchPaymentRequests(val);
+                  fetchTransactions(val);
+                  fetchAuditLogs(val || undefined);
+                }}
+              >
+                <option value="">All Photographers</option>
+                {photographers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.studio_name}) — {p.upi_id}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                className="btn-sm"
+                onClick={() => {
+                  fetchPaymentRequests();
+                  fetchTransactions();
+                  fetchAuditLogs(demoPhotographerId || undefined);
+                  fetchHealth();
+                }}
+                title="Refresh all inspection tables"
+              >
+                🔄 Refresh Data
+              </button>
+            </div>
+          </div>
+
+          {/* 4 Scenario Cards Grid */}
+          <div className="demo-cards-grid">
+            {/* Card 1: Valid 5-Minute Payment */}
+            <div className="demo-scenario-card">
+              <div className="demo-card-header">
+                <span className="demo-card-icon">⚡</span>
+                <span className="demo-card-badge happy">Happy Path</span>
+              </div>
+              <h3 className="demo-card-title">1. Valid 5-Min Payment</h3>
+              <p className="demo-card-desc">
+                Simulates customer photo purchase, immediate bank credit within 5 mins. D1 matches UTR, transitions request to SUCCESS, and unlocks only selected high-res photos.
+              </p>
+              <button
+                className="demo-card-btn primary"
+                disabled={demoRunningScenario !== null}
+                onClick={() => runDemoScenario('valid_payment')}
+              >
+                {demoRunningScenario === 'valid_payment' ? 'Running Simulation...' : '▶ Run Valid Payment'}
+              </button>
+            </div>
+
+            {/* Card 2: Untrusted / Spoofed Email */}
+            <div className="demo-scenario-card">
+              <div className="demo-card-header">
+                <span className="demo-card-icon">🛡️</span>
+                <span className="demo-card-badge spoof">Anti-Spoofing</span>
+              </div>
+              <h3 className="demo-card-title">2. Spoofed Email Block</h3>
+              <p className="demo-card-desc">
+                Simulates phishing email from untrusted sender or failing SPF/DKIM authentication. Strict trust gate rejects it, logs audit entry; all photos remain securely locked.
+              </p>
+              <button
+                className="demo-card-btn primary"
+                disabled={demoRunningScenario !== null}
+                onClick={() => runDemoScenario('spoofed_email')}
+              >
+                {demoRunningScenario === 'spoofed_email' ? 'Running Simulation...' : '▶ Run Spoofed Email'}
+              </button>
+            </div>
+
+            {/* Card 3: Duplicate UTR Replay */}
+            <div className="demo-scenario-card">
+              <div className="demo-card-header">
+                <span className="demo-card-icon">🔁</span>
+                <span className="demo-card-badge duplicate">Idempotency</span>
+              </div>
+              <h3 className="demo-card-title">3. Duplicate UTR Replay</h3>
+              <p className="demo-card-desc">
+                Replays an already-processed bank UTR against another request. SQLite PRIMARY KEY & idempotency engine detect duplicate, logging DUPLICATE_IGNORED and preventing double-unlock.
+              </p>
+              <button
+                className="demo-card-btn primary"
+                disabled={demoRunningScenario !== null}
+                onClick={() => runDemoScenario('duplicate_replay')}
+              >
+                {demoRunningScenario === 'duplicate_replay' ? 'Running Simulation...' : '▶ Run Duplicate Replay'}
+              </button>
+            </div>
+
+            {/* Card 4: Late Payment Isolation */}
+            <div className="demo-scenario-card">
+              <div className="demo-card-header">
+                <span className="demo-card-icon">⏱️</span>
+                <span className="demo-card-badge late">Late Payment</span>
+              </div>
+              <h3 className="demo-card-title">4. Late Payment (&gt; 5 Mins)</h3>
+              <p className="demo-card-desc">
+                Bank credit arrives after 5-minute request window expires. Engine flags request as LATE_PAYMENT_FLAGGED with outcome LATE_NO_UNLOCK. Photos remain strictly locked!
+              </p>
+              <button
+                className="demo-card-btn primary"
+                disabled={demoRunningScenario !== null}
+                onClick={() => runDemoScenario('late_payment')}
+              >
+                {demoRunningScenario === 'late_payment' ? 'Running Simulation...' : '▶ Run Late Payment'}
+              </button>
+            </div>
+          </div>
+
+          {/* Scenario Execution Result Banner */}
+          {demoError && (
+            <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #EF4444', color: '#FCA5A5', padding: '1rem', borderRadius: '12px', fontSize: '0.9rem' }}>
+              ⚠ Scenario Execution Error: {demoError}
+            </div>
+          )}
+
+          {demoResult && (
+            <div className="demo-result-banner">
+              <div className="demo-result-header">
+                <div className="demo-result-title">
+                  <span>📊</span> Scenario Result: <strong>{demoResult.scenario}</strong>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  {demoResult.status && (
+                    <span className={`badge-status ${demoResult.status.toLowerCase()}`}>
+                      Status: {demoResult.status}
+                    </span>
+                  )}
+                  {demoResult.outcome && (
+                    <span className={`badge-outcome ${demoResult.outcome.toLowerCase()}`}>
+                      Outcome: {demoResult.outcome}
+                    </span>
+                  )}
+                  <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
+                    {formatEpochMs(demoResult.timestamp)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="demo-result-chips">
+                <div className="demo-result-chip">
+                  <strong>Photographer:</strong> {demoResult.photographerName} ({demoResult.photographerId})
+                </div>
+                {demoResult.requestId && (
+                  <div className="demo-result-chip">
+                    <strong>Request ID:</strong> {demoResult.requestId}
+                  </div>
+                )}
+                {demoResult.shortRef && (
+                  <div className="demo-result-chip">
+                    <strong>Short Ref:</strong> {demoResult.shortRef}
+                  </div>
+                )}
+                {demoResult.bankTxnId && (
+                  <div className="demo-result-chip">
+                    <strong>Bank UTR:</strong> {demoResult.bankTxnId}
+                  </div>
+                )}
+                {demoResult.formattedAmount && (
+                  <div className="demo-result-chip">
+                    <strong>Amount:</strong> {demoResult.formattedAmount} ({demoResult.amountPaise} paise)
+                  </div>
+                )}
+                {demoResult.auditDecision && (
+                  <div className="demo-result-chip">
+                    <strong>Audit Gate Decision:</strong> {demoResult.auditDecision}
+                  </div>
+                )}
+                <div className="demo-result-chip" style={{ borderColor: demoResult.photosLocked ? 'rgba(239, 68, 68, 0.4)' : 'rgba(16, 185, 129, 0.4)' }}>
+                  <strong>Photos Security:</strong>{' '}
+                  <span style={{ color: demoResult.photosLocked ? '#F87171' : '#34D399', fontWeight: 700 }}>
+                    {demoResult.photosLocked ? '🔒 LOCKED (Protected)' : '✓ UNLOCKED (High-Res Available)'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="demo-result-msg">{demoResult.message}</div>
+
+              {/* Unlocked Photos Preview Section */}
+              {demoResult.unlockedPhotos && demoResult.unlockedPhotos.length > 0 && (
+                <div className="demo-unlocked-section">
+                  <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#34D399', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span>🎉</span> Unlocked High-Resolution Photo Downloads ({demoResult.unlockedPhotos.length})
+                  </h4>
+                  <div className="demo-unlocked-grid">
+                    {demoResult.unlockedPhotos.map((photo) => (
+                      <div key={photo.id} className="demo-unlocked-card">
+                        <img src={photo.preview_url} alt={photo.title} />
+                        <div className="demo-unlocked-info">
+                          <strong style={{ fontSize: '0.85rem' }}>{photo.title}</strong>
+                          <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{photo.tag_or_bib}</span>
+                          <a
+                            href={photo.highres_url}
+                            download={`${photo.id}_highres.svg`}
+                            className="btn-download-highres"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ marginTop: '0.35rem', textAlign: 'center', textDecoration: 'none' }}
+                          >
+                            ⬇ Download High-Res
+                          </a>
+                          <button
+                            className="btn-sm"
+                            style={{ marginTop: '0.25rem' }}
+                            onClick={() => {
+                              setPreviewModalPhoto(photo);
+                              setPreviewModalMode('highres');
+                            }}
+                          >
+                            🔍 Zoom Photo
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Observability Hub: Multi-Table Inspector */}
+          <div className="demo-observability-hub">
+            <div className="demo-hub-header">
+              <div className="demo-hub-title">
+                <span>🔎</span> Live D1 State Inspector
+              </div>
+
+              <div className="demo-inspection-tabs">
+                <button
+                  className={`demo-tab-btn ${demoInspectionTab === 'requests' ? 'active' : ''}`}
+                  onClick={() => setDemoInspectionTab('requests')}
+                >
+                  💳 Payment Requests ({paymentRequests.length})
+                </button>
+                <button
+                  className={`demo-tab-btn ${demoInspectionTab === 'transactions' ? 'active' : ''}`}
+                  onClick={() => setDemoInspectionTab('transactions')}
+                >
+                  🏦 Processed Transactions ({transactions.length})
+                </button>
+                <button
+                  className={`demo-tab-btn ${demoInspectionTab === 'audit' ? 'active' : ''}`}
+                  onClick={() => setDemoInspectionTab('audit')}
+                >
+                  📜 Email Audit Logs ({auditLogs.length})
+                </button>
+              </div>
+            </div>
+
+            {/* Sub-Tab 1: Payment Requests Table */}
+            {demoInspectionTab === 'requests' && (
+              <div className="demo-table-wrapper">
+                {paymentRequestsLoading ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8' }}>
+                    Loading payment requests from D1...
+                  </div>
+                ) : paymentRequests.length === 0 ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8' }}>
+                    No payment requests found for selected photographer.
+                  </div>
+                ) : (
+                  <table className="demo-table">
+                    <thead>
+                      <tr>
+                        <th>Short Ref / ID</th>
+                        <th>Event &amp; Studio</th>
+                        <th>Photos</th>
+                        <th>Expected Amount</th>
+                        <th>Status</th>
+                        <th>Created / Expired</th>
+                        <th>Matched UTR</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentRequests.map((req) => (
+                        <tr key={req.id}>
+                          <td>
+                            <strong style={{ color: '#38BDF8', fontFamily: 'var(--font-mono)' }}>
+                              {req.short_ref}
+                            </strong>
+                            <div style={{ fontSize: '0.7rem', color: '#64748B', fontFamily: 'var(--font-mono)' }}>
+                              {req.id}
+                            </div>
+                          </td>
+                          <td>
+                            <div>{req.event_title || req.event_id}</div>
+                            <div style={{ fontSize: '0.72rem', color: '#94A3B8' }}>
+                              {req.studio_name || req.photographer_name || req.photographer_id}
+                            </div>
+                          </td>
+                          <td>
+                            <span style={{ fontWeight: 600 }}>{req.photo_count || 1} photo(s)</span>
+                          </td>
+                          <td>
+                            <strong style={{ color: '#34D399', fontFamily: 'var(--font-mono)' }}>
+                              {formatPaiseToInr(req.expected_amount_paise)}
+                            </strong>
+                          </td>
+                          <td>
+                            <span className={`badge-status ${req.status.toLowerCase()}`}>
+                              {req.status}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: '0.75rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>
+                            <div>Created: {formatEpochMs(req.created_at)}</div>
+                            <div>Expires: {formatEpochMs(req.expires_at)}</div>
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}>
+                            {req.matched_txn_id ? (
+                              <span style={{ color: '#34D399' }}>{req.matched_txn_id}</span>
+                            ) : (
+                              <span style={{ color: '#64748B' }}>—</span>
+                            )}
+                          </td>
+                          <td>
+                            <button
+                              className="btn-sm"
+                              onClick={() => fetchPaymentRequest(req.id)}
+                              title="Open live status modal"
+                            >
+                              Inspect
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+
+            {/* Sub-Tab 2: Processed Transactions Table */}
+            {demoInspectionTab === 'transactions' && (
+              <div className="demo-table-wrapper">
+                {transactionsLoading ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8' }}>
+                    Loading transactions from D1...
+                  </div>
+                ) : transactions.length === 0 ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8' }}>
+                    No processed transactions recorded yet.
+                  </div>
+                ) : (
+                  <table className="demo-table">
+                    <thead>
+                      <tr>
+                        <th>Bank Txn ID (UTR)</th>
+                        <th>Photographer</th>
+                        <th>Amount (INR)</th>
+                        <th>Outcome</th>
+                        <th>Matched Request</th>
+                        <th>Sender Address</th>
+                        <th>Timestamp</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {transactions.map((tx) => (
+                        <tr key={tx.bank_txn_id}>
+                          <td>
+                            <strong style={{ color: '#F1F5F9', fontFamily: 'var(--font-mono)' }}>
+                              {tx.bank_txn_id}
+                            </strong>
+                          </td>
+                          <td>
+                            <div>{tx.studio_name || tx.photographer_name || tx.photographer_id}</div>
+                          </td>
+                          <td>
+                            <strong style={{ color: '#34D399', fontFamily: 'var(--font-mono)' }}>
+                              {formatPaiseToInr(tx.amount_paise)}
+                            </strong>
+                          </td>
+                          <td>
+                            <span className={`badge-outcome ${tx.outcome.toLowerCase()}`}>
+                              {tx.outcome}
+                            </span>
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}>
+                            {tx.matched_short_ref ? (
+                              <span style={{ color: '#38BDF8' }}>{tx.matched_short_ref}</span>
+                            ) : tx.matched_request_id ? (
+                              <span>{tx.matched_request_id}</span>
+                            ) : (
+                              <span style={{ color: '#64748B' }}>—</span>
+                            )}
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: '#94A3B8' }}>
+                            {tx.sender_address || '—'}
+                          </td>
+                          <td style={{ fontSize: '0.75rem', color: '#94A3B8', whiteSpace: 'nowrap' }}>
+                            {formatEpochMs(tx.created_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+
+            {/* Sub-Tab 3: Email Audit Logs Table */}
+            {demoInspectionTab === 'audit' && (
+              <div className="demo-table-wrapper">
+                {auditLogsLoading ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8' }}>
+                    Loading email audit logs...
+                  </div>
+                ) : auditLogs.length === 0 ? (
+                  <div style={{ padding: '2rem', textAlign: 'center', color: '#94A3B8' }}>
+                    No email audit logs recorded.
+                  </div>
+                ) : (
+                  <table className="demo-table">
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Recipient (Photographer)</th>
+                        <th>Sender Address</th>
+                        <th>Auth Check</th>
+                        <th>Decision</th>
+                        <th>Parsed UTR &amp; Amount</th>
+                        <th>Decision Reason</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {auditLogs.map((log) => (
+                        <tr key={log.id}>
+                          <td style={{ whiteSpace: 'nowrap', fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: '#94A3B8' }}>
+                            {formatEpochMs(log.received_at)}
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)' }}>{log.recipient_address}</td>
+                          <td style={{ fontFamily: 'var(--font-mono)' }}>{log.sender_address}</td>
+                          <td>
+                            <span style={{ color: log.auth_check_passed ? '#34D399' : '#F87171', fontWeight: 700 }}>
+                              {log.auth_check_passed ? '✓ PASS' : '✕ FAIL'}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="badge-status" style={{ background: 'rgba(255,255,255,0.06)' }}>
+                              {log.decision}
+                            </span>
+                          </td>
+                          <td style={{ fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>
+                            {log.parsed_txn_id ? (
+                              <span>
+                                {log.parsed_txn_id}
+                                {log.parsed_amount_paise ? ` (${formatPaiseToInr(log.parsed_amount_paise)})` : ''}
+                              </span>
+                            ) : (
+                              <span style={{ color: '#64748B' }}>—</span>
+                            )}
+                          </td>
+                          <td style={{ fontSize: '0.75rem', color: '#94A3B8', maxWidth: '320px' }}>
+                            {log.decision_reason}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
           </div>
         </section>
       )}

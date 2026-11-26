@@ -337,3 +337,81 @@ export async function handleExpirePaymentRequestNow(requestId: string, env: Env)
     return errorResponse('Database Error', `Failed to expire payment request: ${msg}`, 500);
   }
 }
+
+/**
+ * GET /api/payment-requests
+ * Query params:
+ * - photographerId: filter by specific photographer ID
+ * - limit: max records to return (default 50, max 100)
+ */
+export async function handleListPaymentRequests(url: URL, env: Env): Promise<Response> {
+  try {
+    const photographerId = url.searchParams.get('photographerId')?.trim();
+    const limitParam = parseInt(url.searchParams.get('limit') || '50', 10);
+    const limit = Math.max(1, Math.min(isNaN(limitParam) ? 50 : limitParam, 100));
+
+    let query = `
+      SELECT 
+        pr.*,
+        e.title AS event_title,
+        p.name AS photographer_name,
+        p.studio_name
+      FROM payment_requests pr
+      JOIN events e ON pr.event_id = e.id
+      JOIN photographers p ON pr.photographer_id = p.id
+    `;
+    const bindings: unknown[] = [];
+
+    if (photographerId) {
+      query += ' WHERE pr.photographer_id = ?';
+      bindings.push(photographerId);
+    }
+
+    query += ' ORDER BY pr.created_at DESC LIMIT ?;';
+    bindings.push(limit);
+
+    const result = await env.DB.prepare(query).bind(...bindings).all<
+      PaymentRequest & {
+        event_title: string;
+        photographer_name: string;
+        studio_name: string;
+      }
+    >();
+
+    const rows = result.results || [];
+    const now = Date.now();
+
+    // Enrich rows with photo count and update status if expired
+    const enriched = rows.map((r) => {
+      let photoCount = 0;
+      try {
+        const ids = JSON.parse(r.selected_photo_ids_json);
+        photoCount = Array.isArray(ids) ? ids.length : 0;
+      } catch {
+        photoCount = 0;
+      }
+
+      let status = r.status;
+      if (status === 'PENDING' && now > r.expires_at) {
+        status = 'EXPIRED';
+      }
+
+      return {
+        ...r,
+        status,
+        photo_count: photoCount,
+      };
+    });
+
+    return jsonResponse({
+      ok: true,
+      requests: enriched,
+      count: enriched.length,
+      timestamp: now,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return errorResponse('Database Error', `Failed to list payment requests: ${msg}`, 500);
+  }
+}
+
