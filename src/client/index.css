@@ -1,48 +1,208 @@
+/* =========================================================================
+   KWIKFRAME DESIGN SYSTEM FOUNDATIONS — BRIGHT CRISP WHITE ARCHITECTURE
+   White Minimalism + Soft Daylight Neumorphism + Frosted Glass + Flat Precision + Daylight Skeuomorphic Craft
+   ========================================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
 :root {
+  /* Editorial & Precision Typography */
+  --font-display: 'Fraunces', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --color-bg: #090D16;
-  --color-surface: #111827;
-  --color-surface-hover: #1F2937;
-  --color-surface-card: rgba(17, 24, 39, 0.7);
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-primary: #3B82F6;
-  --color-accent: #10B981;
-  --color-gold: #F59E0B;
-  --color-text: #F8FAFC;
-  --color-text-muted: #94A3B8;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Pure White & Warm Alabaster Canvas */
+  --color-bg-base: #FAFAF7;
+  --color-bg-subtle: #F3F4F6;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-well: #EEF0F4;
+  --color-bg-card: #FFFFFF;
+
+  /* High-Contrast Dark Ink Typography */
+  --color-text-primary: #111315;
+  --color-text-secondary: #3F444B;
+  --color-text-tertiary: #6B7280;
+  --color-text-muted: #9CA3AF;
+
+  /* Refined Signal Accent: Deep Signal Cobalt */
+  --color-signal-cobalt: #1D4ED8;
+  --color-signal-cobalt-hover: #1E40AF;
+  --color-signal-cobalt-subtle: rgba(29, 78, 216, 0.08);
+  --color-signal-cobalt-border: rgba(29, 78, 216, 0.25);
+  --color-signal-cobalt-glow: rgba(29, 78, 216, 0.18);
+
+  /* Warm Editorial Amber */
+  --color-editorial-amber: #B45309;
+  --color-editorial-amber-subtle: rgba(180, 83, 9, 0.08);
+  --color-editorial-amber-border: rgba(180, 83, 9, 0.25);
+
+  /* Verified Emerald & Status Colors */
+  --color-status-success: #059669;
+  --color-status-success-subtle: rgba(5, 150, 105, 0.08);
+  --color-status-success-border: rgba(5, 150, 105, 0.25);
+
+  --color-status-danger: #DC2626;
+  --color-status-danger-subtle: rgba(220, 38, 38, 0.08);
+  --color-status-danger-border: rgba(220, 38, 38, 0.25);
+
+  /* Frosted White Glassmorphism */
+  --glass-surface-white: rgba(255, 255, 255, 0.85);
+  --glass-surface-floating: rgba(255, 255, 255, 0.92);
+  --glass-surface-modal: rgba(255, 255, 255, 0.97);
+  --glass-blur: 16px;
+  --glass-blur-heavy: 28px;
+  --border-white-hairline: 1px solid rgba(0, 0, 0, 0.08);
+  --border-white-crisp: 1px solid #E5E7EB;
+  --border-white-strong: 1px solid #D1D5DB;
+
+  /* Daylight Neumorphism & Tactile Depth */
+  --shadow-daylight-card:
+    0 10px 30px -4px rgba(15, 23, 42, 0.05),
+    0 2px 6px -1px rgba(15, 23, 42, 0.02),
+    inset 0 1px 0 #FFFFFF;
+  --shadow-daylight-card-hover:
+    0 20px 45px -8px rgba(15, 23, 42, 0.1),
+    0 6px 16px -2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 #FFFFFF;
+  --shadow-daylight-well:
+    inset 1.5px 1.5px 4px rgba(15, 23, 42, 0.07),
+    inset -1px -1px 3px rgba(255, 255, 255, 0.95);
+  --shadow-daylight-button:
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-daylight-modal:
+    0 32px 72px -16px rgba(15, 23, 42, 0.18),
+    0 8px 24px -4px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 #FFFFFF;
+
+  /* Radii */
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Motion */
+  --transition-fast: 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-spring: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-* {
+/* Base Reset */
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: var(--font-sans);
-  background: var(--color-bg);
-  color: var(--color-text);
+  background-color: var(--color-bg-base);
+  color: var(--color-text-primary);
   min-height: 100vh;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  position: relative;
+  /* Crisp daylight atmosphere: pure warm alabaster with soft sunlight radial gradient */
   background-image: 
-    radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.08) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.06) 0px, transparent 50%);
+    radial-gradient(circle at 50% 0%, rgba(29, 78, 216, 0.03) 0%, transparent 60%),
+    radial-gradient(circle at 90% 20%, rgba(180, 83, 9, 0.025) 0%, transparent 40%),
+    radial-gradient(circle at 10% 60%, rgba(5, 150, 105, 0.02) 0%, transparent 40%),
+    linear-gradient(180deg, #FFFFFF 0%, #FAFAF7 100%);
   background-attachment: fixed;
 }
 
-code, pre {
-  font-family: var(--font-mono);
+/* Typography Defaults */
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
+code, pre, .mono, [data-mono] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons (Tactile Daylight Relief with Active Press) */
 button {
   font-family: inherit;
   cursor: pointer;
+  border: none;
+  outline: none;
+  user-select: none;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-normal);
+}
+
+button:active {
+  transform: translateY(1.5px);
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-signal-cobalt);
+  outline-offset: 2px;
 }
 
 a {
   color: inherit;
   text-decoration: none;
+}
+
+/* Tabular Numerals */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keyframe Animations */
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+@keyframes pulseRadar {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.45); }
+  70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(5, 150, 105, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+}
+
+@keyframes pulseTimerAmber {
+  0%, 100% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 4px rgba(180, 83, 9, 0.4)); }
+  50% { transform: scale(0.92); opacity: 0.8; filter: drop-shadow(0 0 1px rgba(180, 83, 9, 0.2)); }
+}
+
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Clean Daylight Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+::selection {
+  background: rgba(29, 78, 216, 0.12);
+  color: var(--color-signal-cobalt);
 }

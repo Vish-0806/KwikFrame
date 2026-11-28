@@ -1,55 +1,111 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#4A0E4E" />
-      <stop offset="60%" stop-color="#B71C1C" />
-      <stop offset="100%" stop-color="#FF8F00" />
+    <linearGradient id="bg_garba_01" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a0826" />
+      <stop offset="45%" stop-color="#4a044e" />
+      <stop offset="100%" stop-color="#831843" />
     </linearGradient>
-    <pattern id="wmPattern" width="240" height="120" patternTransform="rotate(-25 0 0)" patternUnits="userSpaceOnUse">
-      <text x="10" y="40" fill="rgba(255,255,255,0.18)" font-family="Arial, sans-serif" font-weight="900" font-size="16" letter-spacing="2">KWIKFRAME</text>
-      <text x="20" y="80" fill="rgba(255,255,255,0.12)" font-family="Arial, sans-serif" font-weight="bold" font-size="12" letter-spacing="1">PREVIEW • UNPAID</text>
-    </pattern>
-    <radialGradient id="glow" cx="50%" cy="40%" r="45%">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.25)" />
-      <stop offset="100%" stop-color="rgba(0,0,0,0.5)" />
+    <radialGradient id="bokeh1_garba_01" cx="75%" cy="25%" r="60%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.15" />
+      <stop offset="100%" stop-color="#1a0826" stop-opacity="0" />
     </radialGradient>
+    <radialGradient id="bokeh2_garba_01" cx="20%" cy="70%" r="50%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#831843" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="wmPattern" width="280" height="140" patternTransform="rotate(-25 0 0)" patternUnits="userSpaceOnUse">
+      <text x="15" y="45" fill="rgba(255,255,255,0.06)" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="16" letter-spacing="3">KWIKFRAME</text>
+      <text x="30" y="85" fill="rgba(255,255,255,0.04)" font-family="system-ui, -apple-system, sans-serif" font-weight="600" font-size="12" letter-spacing="2">PREVIEW ONLY</text>
+    </pattern>
   </defs>
 
-  <!-- Background -->
-  <rect width="800" height="600" fill="url(#bgGrad)" />
-  <rect width="800" height="600" fill="url(#glow)" />
+  <!-- Photographic Background Atmosphere -->
+  <rect width="1200" height="900" fill="url(#bg_garba_01)" />
+  <rect width="1200" height="900" fill="url(#bokeh1_garba_01)" />
+  <rect width="1200" height="900" fill="url(#bokeh2_garba_01)" />
 
-  <!-- Geometric Decorative Backdrop Elements -->
-  <g opacity="0.15" stroke="#FFFFFF" stroke-width="2" fill="none">
-    <circle cx="400" cy="270" r="180" />
-    <circle cx="400" cy="270" r="130" stroke-dasharray="8 8" />
-    <circle cx="400" cy="270" r="80" />
-    <polygon points="400,100 550,350 250,350" />
-    <polygon points="400,440 250,190 550,190" />
+  <!-- Atmospheric Light Orbs & Stage Flares -->
+  <circle cx="280" cy="180" r="160" fill="#fbbf24" opacity="0.12" />
+  <circle cx="920" cy="280" r="220" fill="#f59e0b" opacity="0.16" />
+  <circle cx="580" cy="620" r="140" fill="#ffffff" opacity="0.06" />
+
+  <!-- Rich Event Scene Silhouette Artwork -->
+  
+          <!-- Central Diya / Aarti Lamp -->
+          <g transform="translate(600, 520)">
+            <!-- Radiant flame bloom -->
+            <circle cx="0" cy="-60" r="140" fill="#f59e0b" opacity="0.25" filter="blur(30px)" />
+            <circle cx="0" cy="-60" r="80" fill="#fbbf24" opacity="0.4" filter="blur(15px)" />
+            <!-- Brass Aarti tiered stand -->
+            <path d="M-60 40 L60 40 L40 70 L-40 70 Z" fill="#b45309" />
+            <path d="M-45 10 L45 10 L35 38 L-35 38 Z" fill="#d97706" />
+            <ellipse cx="0" cy="10" rx="45" ry="10" fill="#f59e0b" />
+            <path d="M-15 10 L-8 -30 L8 -30 L15 10 Z" fill="#d97706" />
+            <ellipse cx="0" cy="-30" rx="30" ry="8" fill="#f59e0b" />
+            <!-- Flame -->
+            <path d="M0 -110 Q-25 -70 -15 -40 Q0 -30 15 -40 Q25 -70 0 -110 Z" fill="#fef08a" />
+            <path d="M0 -90 Q-15 -60 -8 -40 Q0 -35 8 -40 Q15 -60 0 -90 Z" fill="#ffffff" />
+          </g>
+          <!-- Devotees / Dancers in circular reverence -->
+          <g fill="#180424" opacity="0.95">
+            <!-- Left devotees -->
+            <ellipse cx="260" cy="560" rx="28" ry="32" />
+            <path d="M220 680 Q250 590 290 600 Q330 650 340 680 Z" />
+            <ellipse cx="380" cy="530" rx="26" ry="30" />
+            <path d="M340 660 Q370 560 410 570 Q440 630 450 660 Z" />
+            <!-- Right devotees -->
+            <ellipse cx="820" cy="530" rx="26" ry="30" />
+            <path d="M780 660 Q810 560 850 570 Q880 630 890 660 Z" />
+            <ellipse cx="940" cy="560" rx="28" ry="32" />
+            <path d="M900 680 Q930 590 970 600 Q1000 650 1020 680 Z" />
+          </g>
+          <!-- Hanging festive lamps & marigold garlands -->
+          <g stroke="#fbbf24" stroke-width="2" opacity="0.7">
+            <path d="M100 0 Q350 160 600 80 Q850 160 1100 0" fill="none" />
+            <circle cx="250" cy="115" r="8" fill="#f59e0b" />
+            <circle cx="450" cy="130" r="10" fill="#f59e0b" />
+            <circle cx="600" cy="80" r="12" fill="#fbbf24" />
+            <circle cx="750" cy="130" r="10" fill="#f59e0b" />
+            <circle cx="950" cy="115" r="8" fill="#f59e0b" />
+          </g>
+        
+
+  <!-- Camera Viewfinder HUD Overlay (Clean, Minimalist, Pro Photography) -->
+  <g stroke="rgba(255,255,255,0.4)" stroke-width="2" fill="none">
+    <!-- Top-Left Corner -->
+    <path d="M40 70 L40 40 L70 40" />
+    <!-- Top-Right Corner -->
+    <path d="M1130 40 L1160 40 L1160 70" />
+    <!-- Bottom-Left Corner -->
+    <path d="M40 830 L40 860 L70 860" />
+    <!-- Bottom-Right Corner -->
+    <path d="M1130 860 L1160 860 L1160 830" />
+    <!-- Center Auto-Focus Brackets -->
+    <path d="M570 430 L560 430 L560 470 L570 470" />
+    <path d="M630 430 L640 430 L640 470 L630 470" />
+    <circle cx="600" cy="450" r="4" fill="rgba(255,255,255,0.6)" />
   </g>
 
-  <!-- Main Center Icon Graphic -->
-  <circle cx="400" cy="260" r="70" fill="rgba(0,0,0,0.4)" stroke="rgba(255,255,255,0.3)" stroke-width="3" />
-  <text x="400" y="280" font-size="54" text-anchor="middle">🪔</text>
-
-  <!-- Title & Tag Overlay -->
-  <rect x="50" y="480" width="700" height="85" rx="16" fill="rgba(0, 0, 0, 0.65)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
-  <text x="80" y="520" fill="#FFFFFF" font-family="Segoe UI, Roboto, sans-serif" font-size="24" font-weight="700">Grand Aarti Circle</text>
-  <text x="80" y="546" fill="#CBD5E1" font-family="Segoe UI, Roboto, sans-serif" font-size="14">Navratri Garba Night 1 • Tag/Bib: <tspan fill="#F59E0B" font-weight="700">CIRC-01</tspan></text>
-
-  <!-- Watermark Grid Pattern -->
-  <rect width="800" height="600" fill="url(#wmPattern)" pointer-events="none" />
-
-  <!-- Diagonal Watermark Banner -->
-  <g transform="rotate(-30 400 300)">
-    <rect x="-100" y="270" width="1000" height="60" fill="rgba(239, 68, 68, 0.45)" />
-    <text x="400" y="310" fill="#FFFFFF" font-family="Segoe UI, Roboto, sans-serif" font-size="20" font-weight="800" letter-spacing="4" text-anchor="middle">
-      🔒 PREVIEW ONLY • DIRECT UPI TO UNLOCK
+  <!-- Camera EXIF HUD Top Tag -->
+  <g transform="translate(48, 52)">
+    <text x="0" y="16" fill="rgba(255,255,255,0.7)" font-family="system-ui, monospace" font-size="13" font-weight="600" letter-spacing="1">
+      SONY A7R V • 50mm f/1.2 • 1/500s • ISO 400
     </text>
   </g>
 
-  <!-- Watermark Badge Top Right -->
-  <rect x="590" y="30" width="180" height="38" rx="8" fill="rgba(0,0,0,0.7)" stroke="#EF4444" stroke-width="1.5" />
-  <text x="680" y="54" fill="#FCA5A5" font-family="Segoe UI, Roboto, sans-serif" font-size="13" font-weight="700" text-anchor="middle">LOCKED PREVIEW</text>
+  <!-- Subtle Repeating Watermark -->
+  <rect width="1200" height="900" fill="url(#wmPattern)" pointer-events="none" />
+
+  <!-- Refined Center Glass Watermark Pill -->
+  <g transform="translate(600, 450)">
+    <rect x="-170" y="-24" width="340" height="48" rx="24" fill="rgba(15, 23, 42, 0.72)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
+    <text x="0" y="7" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="2" text-anchor="middle">
+      KWIKFRAME • PREVIEW ONLY
+    </text>
+  </g>
+
+  <!-- Vignette -->
+  <rect width="1200" height="900" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="40" />
 </svg>
